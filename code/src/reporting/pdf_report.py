@@ -395,13 +395,11 @@ def generate_academic_pdf(
     # ==================== CHAPTERS 13-16: ARCHITECTURES ====================
     add_img(arch_img, width_cm=16.8, caption="Figure 4: Architectural comparison of the three retained character-level neural models.")
 
-    add_h1(13, "BiLSTM with Attention Architecture (Model 1 — Baseline)")
+    add_h1(13, "Baselines: Lightweight Rule-Based Phonetic & BiLSTM+Attention")
     add_p(
-        "Selection Rationale: Provides a classical recurrent deep-learning baseline for academic comparison against self-attention Transformers. "
-        "Mechanism: Source Franco characters map to 256-dim embeddings, processed by a 2-layer Bidirectional LSTM (hidden_dim=512, 256/direction) using pack_padded_sequence for exact length masking. "
-        "The autoregressive 2-layer LSTM decoder uses Bahdanau additive (or Luong multiplicative) attention over encoder states combined with Luong input-feeding (concatenating the previous attentional hidden state with the next target character embedding). "
-        "Strengths: Natural recurrent inductive bias for sequential local spelling transitions and compact parameter footprint (~8-10M params). "
-        "Weaknesses: O(S+T) sequential computation bottleneck limits parallel throughput, and long-range contextual disambiguation degrades over long clauses compared to global Transformer self-attention."
+        "Selection Rationale: Rather than spending effort building standalone classical WFST, HMM, or CRF models that cannot match neural contextual accuracy on noisy dialectal text, we evaluate two focused academic baselines on the identical frozen dataset: "
+        "(1) A lightweight deterministic Rule-Based Phonetic Baseline (src/models/rule_baseline.py, zero parameters, <5s runtime) implementing ordered Franco digraphs, Arabizi digit rules, definite article el- merging, and numeric preservation—establishing an interpretable non-neural lower bound; and "
+        "(2) A 2-layer Bidirectional LSTM Encoder (emb_dim=256, hidden_dim=512) + Bahdanau Attention + 2-layer Luong input-feeding LSTM Decoder (~8-10M params) as a classical recurrent deep-learning baseline against self-attention Transformers."
     )
 
     add_h1(14, "Character-Level Transformer Architecture (Model 2 — Primary Model)")
@@ -412,17 +410,24 @@ def generate_academic_pdf(
         "Weaknesses: Quadratic O(S^2) self-attention memory (mitigated cleanly via <=300-char chunking and dynamic token bucketing)."
     )
 
-    add_h1(15, "Hybrid CNN-Transformer Architecture (Model 3 — Character-First Hybrid)")
+    add_h1(15, "Hybrid Gated Phonetic & Multi-Scale CNN Transformer Variants")
     add_p(
-        "Selection Rationale: Franco relies heavily on multi-character local phonetic units (sh, kh, gh, th, 3', 7', ee, oo, el-, -tion). Explicitly extracting local character n-grams and phonetic character-type priors before self-attention accelerates convergence and improves accuracy on rare/unseen words. "
-        "Components: Combines Character Embedding + 9-class Phonetic Character-Type Embedding (Arabizi digit, decimal digit, vowel, consonant, clitic marker, space, punctuation) + 5-class Word-Boundary Position Embedding (single/start/middle/end/non-word) -> Multi-Scale Parallel Conv1D Bank (kernels k=2,3,4,5) with sigmoid-gated residual fusion -> optional Open-Vocabulary Character-to-Word scatter-mean pooling (zero fixed word vocabulary, zero OOV!) -> Pre-Norm SwiGLU RoPE Transformer Encoder-Decoder + Aux CTC + Soft Diagonal Bias. "
-        "Retention Policy: Retained alongside Model 2 only if controlled validation CER confirms measurable benefit or valuable ensemble diversity."
+        "Selection Rationale: Franco relies heavily on multi-character phonetic units (sh, kh, gh, th, 3', 7', ee, oo, el-) and contextual Arabizi-digit vs numeric disambiguation (3ayez vs 2026). "
+        "We implement a unified Character-First Hybrid Transformer (src/models/hybrid.py) supporting an exact 2x2 controlled factorial design over the identical Pre-Norm SwiGLU RoPE + CTC Transformer backbone: "
+        "(A) Character Transformer (pure backbone); "
+        "(B) Character + CNN Transformer (adds parallel Multi-Scale Conv1D bank k=2,3,4,5 with sigmoid-gated residual fusion); "
+        "(C) Character + Phonetic Transformer (adds GPU-vectorized learned embeddings for 9-class phonetic char type, 5-class word boundary, 4-class Arabizi-vs-numeric digit context, and 6-class digraph/cluster role fused via learned Sigmoid GatedFeatureFusion); and "
+        "(D) Character + Phonetic + CNN Transformer (combines gated phonetic embeddings + multi-scale gated Conv1D, plus an optional zero-OOV Character-to-Word pooling toggle). "
+        "Retention Policy: Never assume extra components improve accuracy; retain CNN and/or phonetic embeddings ONLY if controlled validation CER demonstrates measurable improvement."
     )
 
-    add_h1(16, "Additional Investigated Representations & Architectures")
+    add_h1(16, "Targeted Role of Statistical Phonetics (No Classical Model Bloat)")
     add_p(
-        "To satisfy the course requirement of evaluating at least three feature representations and test the character-vs-subword hypothesis, the shared codebase includes an optional training-only Subword BPE Tokenizer (src/data/tokenizer.py) and an open-vocabulary Character-to-Word Context Pooling toggle (use_word_pooling) inside Model 3. "
-        "Fixed-vocabulary word embeddings (such as Track 1's 40,000-word table) were intentionally avoided as primary representations due to Franco's extreme spelling sparsity (11.07M word types) and poor OOV generalization."
+        "Statistical phonetic algorithms (src/data/statistical_phonetics.py) are focused strictly on the three high-leverage areas where they directly reduce Transformer CER: "
+        "(1) Run-once Data Cleaning: out-of-fold many-to-many probabilistic unit mappings P(ar_unit | left, fr_unit, right), weighted edit distance, noisy-label detection, and >=96% consensus label repair, exported once as cleaned_dataset/phonetic_stats.json; "
+        "(2) Hybrid Neural Architecture: learned phonetic feature embeddings + gated feature fusion + multi-scale CNN feeding the Transformer encoder; and "
+        "(3) Intelligent Decoding: alignment-aware statistical phonetic log-likelihood scoring, word-prior consistency, coverage/numeric verification, and semantic-translation penalties during N-best beam reranking (retained only when validation CER improves). "
+        "An optional training-only Subword BPE tokenizer (src/data/tokenizer.py) is also included for representation comparison."
     )
 
     # ==================== CHAPTER 17: MATHEMATICAL FOUNDATIONS ====================
@@ -432,9 +437,10 @@ def generate_academic_pdf(
     add_eq("Soft Diagonal Cross-Attn Bias:  B_h(i, j) = -softplus(alpha_h) * min(8, (j - 1.15*i)^2 / (2 * sigma^2))")
     add_eq("RMSNorm:  RMSNorm(x) = (x / sqrt(mean(x^2) + eps)) * gamma")
     add_eq("SwiGLU FFN:  SwiGLU(x) = (SiLU(x W_gate) * (x W_up)) W_down")
-    add_eq("Multi-Scale Gated CNN:  H_cnn = x + sigmoid(W_g x) * W_o GELU(Concat_{k in {2,3,4,5}} Conv1D_k(x))")
+    add_eq("Gated Phonetic Fusion:  H_phon = x_char + sigmoid(W_g [x_char; h_p]) * RMSNorm(GELU(W_p [e_type; e_bnd; e_digit; e_digraph]))")
+    add_eq("Multi-Scale Gated CNN:  H_cnn = x + sigmoid(W_c x) * W_o GELU(Concat_{k in {2,3,4,5}} Conv1D_k(x))")
     add_eq("Joint Training Objective:  L = L_CE_weighted(y, y_hat; label_smoothing=0.05) + lambda_ctc * L_CTC(H_enc, y_chars)")
-    add_eq("Beam Length Normalization:  Score(y) = log P(y|x) / ((5 + |y|) / 6)^alpha + lambda_phon * PhoneticScore(x, y)")
+    add_eq("Statistical Phonetic Reranking:  Score(y) = log P_neural(y|x) / ((5 + |y|) / 6)^alpha + lambda_phon * StatPhoneticAlign(x, y)")
 
     # ==================== CHAPTER 18: TOKENIZATION & FEATURE EXTRACTION ====================
     add_h1(18, "Tokenization and Feature Extraction")
@@ -499,33 +505,53 @@ def generate_academic_pdf(
         add_table(
             ["Notebook", "Model / Experiment", "Data View", "Status", "Validation CER"],
             [
-                ["01_BiLSTM_Attention", "BiLSTM + Bahdanau Attention", "Gold+Silver", "Pending Kaggle GPU", "Pending"],
-                ["02_Character_Transformer", "Pre-Norm SwiGLU RoPE Transformer + CTC", "Gold+Silver", "Pending Kaggle GPU", "Pending"],
-                ["03_Hybrid_CNN_Transformer", "Multi-Scale CNN + Phonetic + Transformer", "Gold+Silver", "Pending Kaggle GPU", "Pending"],
-                ["04_Best_Optimized_Model", "Winning Arch + Aug + Gold FT + SWA + Rerank", "Gold+Silver -> Gold", "Pending Kaggle GPU", "Pending"],
+                ["01_BiLSTM_Attention", "Rule-Based Phonetic Baseline + BiLSTM+Attn", "Zero-shot / Gold+Silver", "Pending Kaggle Run", "Pending"],
+                ["02_Character_Transformer", "Character Transformer (Primary Backbone)", "Gold+Silver", "Pending Kaggle GPU", "Pending"],
+                ["03_Hybrid_CNN_Transformer", "Controlled 4-Way Factorial (Char / +CNN / +Phon / +Both)", "Gold+Silver", "Pending Kaggle GPU", "Pending"],
+                ["04_Best_Optimized_Model", "Validated Winner + Aug + Gold FT + SWA + Stat Rerank", "Gold+Silver -> Gold", "Pending Kaggle GPU", "Pending"],
             ],
-            col_widths=[3.7 * cm, 5.2 * cm, 2.7 * cm, 3.1 * cm, 2.3 * cm],
+            col_widths=[3.7 * cm, 5.4 * cm, 2.8 * cm, 2.8 * cm, 2.3 * cm],
         )
 
     # ==================== CHAPTER 23: ABLATION STUDIES ====================
-    add_h1(23, "Ablation Studies")
+    add_h1(23, "Ablation Studies & Controlled 4-Way Transformer Factorial Comparison")
     add_p(
-        "Controlled ablations isolate the contribution of each design decision under fixed validation/test splits: "
-        "(1) Basic vs. Advanced Data Cleaning (train_basic.parquet vs. train.parquet vs. train_gold.parquet); "
-        "(2) Pure Character Transformer vs. Hybrid Multi-Scale CNN + Phonetic Features vs. BiLSTM+Attention; "
-        "(3) Open-Vocabulary Character-to-Word Pooling on/off; "
-        "(4) Data-driven Franco Spelling Augmentation on/off; "
-        "(5) Stage-2 Gold Fine-Tuning and Top-K Checkpoint Averaging (SWA); "
-        "(6) Greedy vs. Length-Normalized Beam Search vs. Phonetic-Consistency N-Best Reranking."
+        "Controlled ablations isolate the exact validation CER contribution of every feature under identical frozen validation splits and identical Transformer hyperparameters: "
+        "(1) 4-Way Transformer Factorial: Character Transformer vs. Character + CNN vs. Character + Phonetic vs. Character + Phonetic + CNN; "
+        "(2) Basic vs. Advanced Data Cleaning (train_basic.parquet vs. train.parquet vs. train_gold.parquet); "
+        "(3) Data-driven Franco Spelling Augmentation, Stage-2 Gold Fine-Tuning, and Top-K Checkpoint Averaging (SWA); "
+        "(4) Greedy vs. Length-Normalized Beam Search vs. Alignment-Aware Statistical Phonetic Reranking."
     )
+    fac = (comp or {}).get("transformer_factorial_comparison") or {}
+    fac_variants = fac.get("variants") or []
+    if fac_variants:
+        fac_rows = []
+        for fv in fac_variants:
+            d_s = f"{fv['delta_vs_char_tf'] * 100:+.2f} pp" if fv.get("delta_vs_char_tf") is not None else "Pending"
+            ret = "Reference" if (fv["arch"] == "char_transformer" and fv.get("val_cer") is not None) else (
+                "Retain" if fv.get("retained") else ("Pending" if fv.get("val_cer") is None else "Drop")
+            )
+            fac_rows.append([
+                fv["variant"],
+                fv.get("experiment_id") or "Pending",
+                _fmt_pct(fv.get("val_cer")),
+                d_s,
+                _fmt_pct(fv.get("val_wer")),
+                ret,
+            ])
+        add_table(
+            ["Controlled Variant", "Experiment ID", "Val CER ↓", "Delta vs Char TF", "Val WER ↓", "Decision"],
+            fac_rows,
+            col_widths=[4.9 * cm, 3.6 * cm, 2.1 * cm, 2.3 * cm, 2.1 * cm, 2.0 * cm],
+        )
     hl = (comp or {}).get("highlights") or {}
-    if hl.get("cleaning_cer_delta") is not None or hl.get("hybrid_vs_char_tf_cer_delta") is not None:
+    if hl.get("cleaning_cer_delta") is not None or fac.get("winning_transformer_variant"):
         add_p(
-            f"Measured ablation deltas — Advanced vs Basic Cleaning CER delta: {hl.get('cleaning_cer_delta')}; "
-            f"Hybrid CNN+Transformer vs Pure Character Transformer CER delta: {hl.get('hybrid_vs_char_tf_cer_delta')}."
+            f"Evidence-based selection — Winning Transformer variant: {fac.get('winning_transformer_variant') or 'Pending'}; "
+            f"Advanced vs Basic Cleaning CER delta: {hl.get('cleaning_cer_delta')}."
         )
     else:
-        add_p("Quantitative ablation deltas will be populated automatically when ablation experiments finish on Kaggle.")
+        add_p("Quantitative factorial and cleaning ablation deltas populate automatically once Kaggle experiments complete.")
 
     # ==================== CHAPTER 24: DATA CLEANING IMPACT ====================
     add_h1(24, "Data Cleaning Impact")

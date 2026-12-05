@@ -11,9 +11,12 @@ from ..utils.io import atomic_write_json, atomic_write_text
 from .charts import plot_comparison_charts
 
 EXPECTED_CORE_EXPERIMENTS = (
+    "00_rule_based_phonetic",
     "01_bilstm_attention",
     "02_char_transformer",
-    "03_hybrid_cnn_transformer",
+    "03a_char_cnn_transformer",
+    "03b_char_phonetic_transformer",
+    "03c_char_phonetic_cnn_transformer",
     "04_best_optimized_model",
 )
 
@@ -100,10 +103,25 @@ def compare_and_rank(
         fp_counter[(dfp, sfp)] += 1
         val = m.get("validation", {})
         test = m.get("test") or {}
+        mcfg = json.loads((d / "model_config.json").read_text(encoding="utf-8")) if (d / "model_config.json").is_file() else {}
+        arch = m.get("arch", "unknown")
+        # Normalize feature flags across all 4 controlled Transformer variants
+        if arch == "char_transformer":
+            feat_flags = {"use_cnn": False, "use_phonetic_features": False, "use_word_boundaries": False, "use_word_pooling": False}
+        elif arch in ("char_cnn_transformer", "char_phonetic_transformer", "char_phonetic_cnn_transformer", "hybrid_cnn_transformer"):
+            feat_flags = {
+                "use_cnn": bool(mcfg.get("use_cnn", arch != "char_phonetic_transformer")),
+                "use_phonetic_features": bool(mcfg.get("use_phonetic_features", arch != "char_cnn_transformer")),
+                "use_word_boundaries": bool(mcfg.get("use_word_boundaries", mcfg.get("use_phonetic_features", arch != "char_cnn_transformer"))),
+                "use_word_pooling": bool(mcfg.get("use_word_pooling", False)),
+            }
+        else:
+            feat_flags = {"use_cnn": False, "use_phonetic_features": False, "use_word_boundaries": False, "use_word_pooling": False}
         entry = {
             "experiment_id": eid,
             "model_name": m.get("model_name", m.get("arch", eid)),
-            "arch": m.get("arch", "unknown"),
+            "arch": arch,
+            "model_feature_flags": feat_flags,
             "execution_mode": m.get("execution_mode", "unknown"),
             "data_variant": m.get("data_variant", "gold_silver"),
             "augmentation_enabled": bool(m.get("augmentation_enabled", False)),
@@ -202,12 +220,82 @@ def compare_and_rank(
         return matches[0] if matches else None
 
     best_overall = compatible[0] if compatible else None
-    best_char_tf = _best_matching(lambda r: r["arch"] == "char_transformer")
-    best_hybrid = _best_matching(lambda r: r["arch"] == "hybrid_cnn_transformer")
+    best_char_tf = _best_matching(
+        lambda r: r["arch"] == "char_transformer"
+        or (
+            r["arch"] in ("char_cnn_transformer", "char_phonetic_transformer", "char_phonetic_cnn_transformer", "hybrid_cnn_transformer")
+            and not r["model_feature_flags"]["use_cnn"]
+            and not r["model_feature_flags"]["use_phonetic_features"]
+        )
+    )
+    best_char_cnn = _best_matching(
+        lambda r: r["arch"] == "char_cnn_transformer"
+        or (
+            r["arch"] in ("char_phonetic_cnn_transformer", "hybrid_cnn_transformer")
+            and r["model_feature_flags"]["use_cnn"]
+            and not r["model_feature_flags"]["use_phonetic_features"]
+        )
+    )
+    best_char_phon = _best_matching(
+        lambda r: r["arch"] == "char_phonetic_transformer"
+        or (
+            r["arch"] in ("char_phonetic_cnn_transformer", "hybrid_cnn_transformer")
+            and not r["model_feature_flags"]["use_cnn"]
+            and r["model_feature_flags"]["use_phonetic_features"]
+        )
+    )
+    best_hybrid = _best_matching(
+        lambda r: r["arch"] in ("char_phonetic_cnn_transformer", "hybrid_cnn_transformer")
+        and r["model_feature_flags"]["use_cnn"]
+        and r["model_feature_flags"]["use_phonetic_features"]
+    )
     best_bilstm = _best_matching(lambda r: r["arch"] == "bilstm_attention")
+    best_rule = _best_matching(lambda r: r["arch"] == "rule_based_phonetic")
     most_efficient = (
         max(compatible, key=lambda r: r.get("inference_chars_per_second", 0.0)) if compatible else None
     )
+
+    # Controlled 4-way Transformer factorial analysis & evidence-driven retention decisions
+    base_cer = best_char_tf["val_cer"] if (best_char_tf and best_char_tf.get("val_cer") is not None) else None
+
+    def _delta(entry: Optional[Dict[str, Any]]) -> Optional[float]:
+        if entry is None or entry.get("val_cer") is None or base_cer is None:
+            return None
+        return round(entry["val_cer"] - base_cer, 6)
+
+    factorial_variants = [
+        {"variant": "Character Transformer", "arch": "char_transformer", "entry": best_char_tf, "delta_vs_char_tf": 0.0 if base_cer is not None else None},
+        {"variant": "Character + CNN Transformer", "arch": "char_cnn_transformer", "entry": best_char_cnn, "delta_vs_char_tf": _delta(best_char_cnn)},
+        {"variant": "Character + Phonetic Transformer", "arch": "char_phonetic_transformer", "entry": best_char_phon, "delta_vs_char_tf": _delta(best_char_phon)},
+        {"variant": "Character + Phonetic + CNN Transformer", "arch": "hybrid_cnn_transformer", "entry": best_hybrid, "delta_vs_char_tf": _delta(best_hybrid)},
+    ]
+    completed_tf = [fv for fv in factorial_variants if fv["entry"] is not None and fv["entry"].get("val_cer") is not None]
+    best_tf_variant = min(completed_tf, key=lambda fv: fv["entry"]["val_cer"]) if completed_tf else None
+    factorial_summary = {
+        "reference_char_transformer_cer": base_cer,
+        "variants": [
+            {
+                "variant": fv["variant"],
+                "arch": fv["arch"],
+                "experiment_id": fv["entry"]["experiment_id"] if fv["entry"] else None,
+                "val_cer": fv["entry"]["val_cer"] if fv["entry"] else None,
+                "val_wer": fv["entry"]["val_wer"] if fv["entry"] else None,
+                "trainable_params": fv["entry"]["trainable_params"] if fv["entry"] else None,
+                "delta_vs_char_tf": fv["delta_vs_char_tf"],
+                "retained": bool(
+                    fv["entry"] is not None
+                    and (
+                        fv["arch"] == "char_transformer"
+                        or (fv["delta_vs_char_tf"] is not None and fv["delta_vs_char_tf"] < 0.0)
+                    )
+                ),
+            }
+            for fv in factorial_variants
+        ],
+        "winning_transformer_variant": best_tf_variant["variant"] if best_tf_variant else None,
+        "winning_transformer_arch": best_tf_variant["entry"]["arch"] if best_tf_variant else None,
+        "winning_feature_flags": best_tf_variant["entry"]["model_feature_flags"] if best_tf_variant else None,
+    }
 
     # Ablation deltas (strictly from real measured experiments!)
     basic_run = _best_matching(lambda r: r["data_variant"] == "basic")
@@ -248,14 +336,18 @@ def compare_and_rank(
         "highlights": {
             "best_overall": best_overall,
             "best_char_transformer": best_char_tf,
+            "best_char_cnn_transformer": best_char_cnn,
+            "best_char_phonetic_transformer": best_char_phon,
             "best_hybrid_cnn_transformer": best_hybrid,
             "best_bilstm_baseline": best_bilstm,
+            "best_rule_baseline": best_rule,
             "most_efficient_inference": most_efficient,
             "target_below_6pct_achieved": target_achieved,
             "stretch_below_4pct_achieved": stretch_achieved,
             "cleaning_cer_delta": cleaning_delta,
             "hybrid_vs_char_tf_cer_delta": hybrid_delta,
         },
+        "transformer_factorial_comparison": factorial_summary,
         "side_by_side_predictions": side_by_side,
         "charts": charts,
         "historical_reference": historical_data,
@@ -269,6 +361,7 @@ def compare_and_rank(
                 "selected_by": "validation_CER",
                 "experiment_id": best_overall["experiment_id"],
                 "arch": best_overall["arch"],
+                "model_feature_flags": best_overall.get("model_feature_flags", {}),
                 "val_cer": best_overall["val_cer"],
                 "dataset_fingerprint": best_overall["dataset_fingerprint"],
                 "split_fingerprint": best_overall["split_fingerprint"],
@@ -316,6 +409,29 @@ def compare_and_rank(
             )
     else:
         md_lines.append("_No completed experiments found yet. Run Notebooks 01–04 on Kaggle and re-run Notebook 05._")
+
+    md_lines += [
+        "",
+        "## Controlled 4-Way Transformer Factorial Comparison",
+        "",
+        "| Variant | Experiment ID | Val CER ↓ | Δ vs. Char TF | Val WER ↓ | Params | Retain? |",
+        "|---|---|---:|---:|---:|---:|---|",
+    ]
+    for fv in factorial_summary["variants"]:
+        delta_s = (
+            f"{fv['delta_vs_char_tf'] * 100:+.2f} pp"
+            if fv["delta_vs_char_tf"] is not None
+            else "Pending"
+        )
+        p_str = f"{fv['trainable_params']:,}" if fv["trainable_params"] is not None else "—"
+        ret_s = "YES (Reference)" if fv["arch"] == "char_transformer" and fv["val_cer"] is not None else (
+            "YES (Improves CER)" if fv["retained"] else ("Pending" if fv["val_cer"] is None else "NO (Drop)")
+        )
+        md_lines.append(
+            f"| {fv['variant']} | `{fv['experiment_id'] or 'Pending'}` | "
+            f"{_fmt_pct_md(fv['val_cer'], 'Pending')} | {delta_s} | {_fmt_pct_md(fv['val_wer'], 'Pending')} | "
+            f"{p_str} | {ret_s} |"
+        )
 
     if pending:
         md_lines += ["", "## Pending Experiments", ""]

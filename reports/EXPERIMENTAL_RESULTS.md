@@ -30,14 +30,17 @@
 
 All experiments below share the exact same frozen 120-doc verbatim validation panel (`val.parquet`), 120-doc held-out test panel (`test.parquet`), corpus CER formula, and dataset fingerprint exported once by `00_Advanced_Data_Cleaning.ipynb`.
 
-| # | Experiment ID | Notebook | Architecture | Data View | Key Hypothesis Tested | Status |
+| # | Experiment ID | Notebook | Architecture / Variant | Data View | Key Hypothesis Tested | Status |
 |---:|---|---|---|---|---|---|
-| 1 | `01_bilstm_attention` | `01` | BiLSTM + Bahdanau Attention | Gold+Silver | Classical recurrent baseline on cleaned full dataset | Pending Kaggle GPU |
-| 2 | `02_char_transformer` | `02` | Pure Character Transformer (6+6 Pre-Norm SwiGLU RoPE + CTC) | Gold+Silver | Primary Transformer accuracy vs. BiLSTM | Pending Kaggle GPU |
-| 3 | `ablation_char_tf_basic` | `02` (toggle) | Pure Character Transformer | Basic Cleaning | Quantifies CER gain of 8-signal advanced cleaning | Pending Kaggle GPU |
-| 4 | `ablation_char_tf_gold` | `02` (toggle) | Pure Character Transformer | Gold Only | Data size vs. ultra-clean precision trade-off | Pending Kaggle GPU |
-| 5 | `03_hybrid_cnn_transformer` | `03` | Multi-Scale CNN + Phonetic + Word Pool + Transformer | Gold+Silver | Tests whether local Conv1D & phonetic priors beat pure Transformer | Pending Kaggle GPU |
-| 6 | `04_best_optimized_model` | `04` | Validation Winner (`d_model=512`, 6+6) | Gold+Silver → Gold FT | Full stack: Augmentation + Confidence Weighting + Gold FT + SWA + Phonetic Beam Reranking | Pending Kaggle GPU |
+| 0 | `00_rule_based_phonetic` | `01` | Lightweight Rule-Based Phonetic Baseline | Zero-shot | Interpretable deterministic lower bound (<5s, zero params) | Pending Kaggle Run |
+| 1 | `01_bilstm_attention` | `01` (optional) | BiLSTM + Bahdanau Attention | Gold+Silver | Classical RNN baseline vs. self-attention Transformers | Pending Kaggle GPU |
+| 2 | `02_char_transformer` | `02` | **Character Transformer** (6+6 Pre-Norm SwiGLU RoPE + CTC) | Gold+Silver | Primary Transformer reference backbone | Pending Kaggle GPU |
+| 3 | `ablation_char_tf_basic` | `02` (toggle) | Character Transformer | Basic Cleaning | Quantifies CER gain of multi-stage statistical phonetic cleaning | Pending Kaggle GPU |
+| 4 | `ablation_char_tf_gold` | `02` (toggle) | Character Transformer | Gold Only | Data size vs. ultra-clean precision trade-off | Pending Kaggle GPU |
+| 5 | `03a_char_cnn_transformer` | `03` | **Character + CNN Transformer** (Multi-Scale Conv1D `k=2,3,4,5`) | Gold+Silver | Isolates Δ Val CER from local Conv1D n-gram bank alone | Pending Kaggle GPU |
+| 6 | `03b_char_phonetic_transformer` | `03` | **Character + Phonetic Transformer** (4-Attr Emb + Gated Fusion) | Gold+Silver | Isolates Δ Val CER from learned phonetic embeddings + gate alone | Pending Kaggle GPU |
+| 7 | `03c_char_phonetic_cnn_transformer` | `03` | **Character + Phonetic + CNN Transformer** (Full Hybrid) | Gold+Silver | Tests whether combining gated phonetic + CNN improves CER over best single module | Pending Kaggle GPU |
+| 8 | `04_best_optimized_model` | `04` | Validated Winner (`d_model=512`, 6+6, winning flags only) | Gold+Silver → Gold FT | Full stack: Augmentation + Confidence Weighting + Gold FT + SWA + Statistical Phonetic Beam Reranking | Pending Kaggle GPU |
 
 ---
 

@@ -307,14 +307,14 @@ def draw_architecture_comparison_diagram(out_path: Path | str) -> str:
             ],
         ),
         (
-            7.65, "Model 3: Hybrid CNN + Transformer", "#7C3AED", "#F5F3FF",
+            7.65, "Model 3: Controlled Hybrid Factorial", "#7C3AED", "#F5F3FF",
             [
-                "Char + Phonetic Type + Word Boundary",
-                "Multi-Scale Conv1D (k=2,3,4,5) + Gate",
-                "Open-Vocab Char-to-Word Pooling",
+                "Char + Phonetic (Type/Bnd/Digit/Digraph)",
+                "Sigmoid Gated Feature Fusion (+/-)",
+                "Multi-Scale Conv1D k=2,3,4,5 (+/-)",
                 "6x Pre-Norm SwiGLU + RoPE Encoder",
                 "Aux CTC + Soft Diagonal Cross-Attn",
-                "6x Pre-Norm Decoder -> Phonetic Rerank",
+                "6x Decoder -> Stat Phonetic Rerank",
             ],
         ),
     ]

@@ -7,7 +7,9 @@ from pathlib import Path
 import streamlit as st
 import torch
 
+from src.data.statistical_phonetics import StatisticalPhoneticModel
 from src.inference.decoder import translate_documents
+from src.models.rule_baseline import RuleBasedPhoneticBaseline
 from src.training.checkpoint import load_portable_model
 
 EXAMPLES = [
@@ -40,7 +42,12 @@ def _discover_checkpoint() -> Path | None:
 def _load_engine(ckpt_path: str):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model, tok, payload = load_portable_model(ckpt_path, device)
-    return model, tok, payload, device
+    phon = (
+        StatisticalPhoneticModel.from_dict(payload["phonetic_stats"])
+        if payload.get("phonetic_stats")
+        else None
+    )
+    return model, tok, payload, phon, device
 
 
 st.title("Egyptian Franco-to-Arabic Phonetic Transliterator")
@@ -71,12 +78,18 @@ with st.form("transliterate_form"):
     submitted = st.form_submit_button("Transliterate", type="primary")
 
 if submitted:
-    if not ckpt_str or not Path(ckpt_str).is_file():
-        st.error("Attach or point to a trained `best_model.pt` checkpoint exported from Notebooks 01-04.")
-    elif not text.strip():
+    if not text.strip():
         st.warning("Enter Franco text to transliterate.")
+    elif not ckpt_str or not Path(ckpt_str).is_file():
+        st.info("No `best_model.pt` attached — showing lightweight Rule-Based Phonetic Baseline output.")
+        out = RuleBasedPhoneticBaseline().transliterate_document(text)
+        with st.container(border=True):
+            st.html(
+                f'<div lang="ar" dir="rtl" style="white-space:pre-wrap;font-size:1.75rem;line-height:1.7">'
+                f"{escape(out)}</div>"
+            )
     else:
-        model, tok, payload, device = _load_engine(ckpt_str)
+        model, tok, payload, phon, device = _load_engine(ckpt_str)
         out = translate_documents(
             model,
             tok,
@@ -86,6 +99,7 @@ if submitted:
             beam_size=beam_size,
             length_penalty=length_penalty,
             phonetic_rerank_weight=phonetic_rerank,
+            phonetic_model=phon,
         )[0]
         val_cer = (payload.get("val_metrics") or {}).get("CER")
         st.caption(

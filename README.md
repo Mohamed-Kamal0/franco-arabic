@@ -7,16 +7,20 @@
 
 ## Core Design Highlights
 
-1. **Forensic Workspace Fixes:**
-   - **Stops self-inflicted digit & punctuation corruption:** Raw `Egyptian` targets in `dataset.csv` use **91.7% Western digits (`0-9`)** and retain standard punctuation (`. : ( ) - ! "`). Unlike prior pipelines, our cleaner and tokenizers preserve authentic digits and punctuation while never merging `ه/ة`, `ي/ى`, or hamza forms.
-   - **Run-Once 8-Signal Multi-Stage Data Cleaning (`00_Advanced_Data_Cleaning.ipynb`):** Document-grouped zero-leakage splitting FIRST, alignment-aware DP multiline segmentation, Arabic-in-Franco contamination & garbled-Arabizi filtering, 8-signal bidirectional + 3-fold OOF phonetic scoring, 400+ word/sentence semantic-translation rejection, conservative consensus repair, smart conflict resolution, and Gold/Silver/Bronze tiers locked by SHA-256 fingerprints.
-2. **Three Retained Character-Level Neural Architectures + Final Optimization:**
-   - **Model 1 (`01_BiLSTM_Attention.ipynb`):** 2-layer BiLSTM Encoder + Bahdanau/Luong Attention + 2-layer Input-Feeding LSTM Decoder (classical recurrent baseline).
-   - **Model 2 (`02_Character_Transformer.ipynb`):** Primary **Pre-Norm (RMSNorm) SwiGLU RoPE Character Transformer** (6+6 layers, weight-tied output, learnable Soft Diagonal Cross-Attention Bias, Auxiliary Encoder CTC alignment loss at zero inference cost, EMA, KV-cached beam search).
-   - **Model 3 (`03_Hybrid_CNN_Transformer.ipynb`):** Character-first **Multi-Scale Conv1D (`k=2,3,4,5`) + 9-Class Phonetic Character-Type + 5-Class Word-Boundary + Open-Vocabulary Character-to-Word Pooling Transformer** (zero fixed word vocab, zero OOV).
-   - **Model 4 (`04_Best_Optimized_Model.ipynb`):** Validation-selected winner enhanced with data-driven Franco spelling augmentation, confidence-weighted loss, curriculum warmup, Stage-2 Gold fine-tuning, Top-K checkpoint averaging (SWA), and dialect-preserving phonetic-consistency N-best beam reranking.
-3. **Zero-Manual-Editing Academic Reporting (`05_Model_Comparison_and_Ranking.ipynb`):**
-   - Auto-discovers all exported Kaggle results, verifies dataset fingerprint compatibility, ranks models strictly by validation CER, generates publication charts, and automatically renders the complete 34-chapter Arabic-RTL **`Franco_Arabic_Complete_Project_Report.pdf`**.
+1. **Targeted Statistical Phonetics in Three High-Leverage Areas (No Classical Model Bloat):**
+   - **Area 1 — Run-Once Multi-Stage Data Cleaning (`00_Advanced_Data_Cleaning.ipynb`):** Document-grouped zero-leakage splitting FIRST, alignment-aware DP multiline segmentation, lossless normalization (preserving `91.7%` Western `0-9` digits, punctuation, `ه/ة`, `ي/ى`, and hamzas), out-of-fold many-to-many probabilistic phonetic alignment (`StatisticalPhoneticModel`), semantic English translation rejection, ≥96% consensus repair, and SHA-256-locked Parquet exports + reusable `phonetic_stats.json`.
+   - **Area 2 — Controlled 4-Way Character-First Transformer Factorial (`02` & `03`):** Compares under identical backbone hyperparameters (`d_model=384`, 6+6 Pre-Norm SwiGLU RoPE + Soft Diagonal Bias + Aux CTC):
+     1. **Character Transformer** (`char_transformer`)
+     2. **Character + CNN Transformer** (`char_cnn_transformer`: Multi-Scale Conv1D `k=2,3,4,5` + sigmoid gate)
+     3. **Character + Phonetic Transformer** (`char_phonetic_transformer`: learned 4-attribute phonetic embeddings + sigmoid `GatedFeatureFusion`)
+     4. **Character + Phonetic + CNN Transformer** (`hybrid_cnn_transformer`: gated phonetic embeddings + multi-scale Conv1D)
+     *Retains ONLY components that measurably improve validation CER.*
+   - **Area 3 — Alignment-Aware Statistical Phonetic Decoding (`src/inference/decoder.py`):** Combines neural beam log-probabilities with trained many-to-many statistical phonetic alignment log-likelihood, word priors, coverage/numeric verification, and semantic-translation penalties (tuned strictly on validation CER).
+2. **Lightweight Academic Baselines (`01_BiLSTM_Attention.ipynb`):**
+   - Includes a fast, zero-parameter **Rule-Based Phonetic Baseline** (`00_rule_based_phonetic`, <5s) plus an optional BiLSTM+Attention RNN baseline (`01_bilstm_attention`) on the exact same frozen dataset — without wasting effort on standalone WFST/HMM/CRF models.
+3. **Final Optimization & Zero-Manual-Editing Academic Reporting (`04` & `05`):**
+   - `04_Best_Optimized_Model.ipynb` automatically inherits ONLY the validated winning feature flags from `winner_config.json` and scales up with augmentation, Stage-2 Gold fine-tuning, Top-K SWA averaging, and statistical phonetic beam reranking.
+   - `05_Model_Comparison_and_Ranking.ipynb` verifies dataset fingerprints, builds the full leaderboard + 4-way Transformer factorial retention table, and automatically generates the 34-chapter Arabic-RTL **`Franco_Arabic_Complete_Project_Report.pdf`**.
 
 ---
 
@@ -74,14 +78,14 @@ Franco_Arabic_Project/
 ## Quick Start (Local)
 
 ```powershell
-# 1. Install dependencies
-.\.venv\Scripts\python -m pip install -r Franco_Arabic_Project\code\requirements.txt
+# 1. Install dependencies (using your Windows Python 3.11+)
+python -m pip install -r Franco_Arabic_Project\code\requirements.txt
 
-# 2. Run all unit & end-to-end CPU smoke tests, build code.zip, and generate the preliminary PDF
-.\.venv\Scripts\python Franco_Arabic_Project\code\build_deliverables.py
+# 2. Run all 9 unit & end-to-end CPU smoke tests, build code.zip, and generate the 34-chapter PDF
+python Franco_Arabic_Project\code\build_deliverables.py
 
-# 3. Launch the interactive Streamlit demo once you download a trained best_model.pt from Kaggle
-.\.venv\Scripts\python -m streamlit run Franco_Arabic_Project\code\app.py
+# 3. Launch the interactive Streamlit demo (works immediately with rule baseline or trained best_model.pt)
+python -m streamlit run Franco_Arabic_Project\code\app.py
 ```
 
 For full Kaggle dual-T4 GPU execution, follow **[KAGGLE_INSTRUCTIONS.md](KAGGLE_INSTRUCTIONS.md)**.

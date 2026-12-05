@@ -324,6 +324,23 @@ class PreNormDecoderLayer(nn.Module):
         return x, new_self_kv
 
 
+class GatedFeatureFusion(nn.Module):
+    """Learned sigmoid-gated residual fusion between character embeddings and auxiliary phonetic features."""
+
+    def __init__(self, d_model: int, feat_dim: int, dropout: float = 0.1) -> None:
+        super().__init__()
+        self.proj = nn.Linear(feat_dim, d_model)
+        self.norm = RMSNorm(d_model)
+        self.gate = nn.Linear(2 * d_model, d_model)
+        self.drop = nn.Dropout(dropout)
+
+    def forward(self, base: torch.Tensor, aux_feats: torch.Tensor, pad_mask: torch.Tensor) -> torch.Tensor:
+        valid = (~pad_mask).unsqueeze(-1).to(base.dtype)
+        h_aux = self.norm(F.gelu(self.proj(aux_feats))) * valid
+        g = torch.sigmoid(self.gate(torch.cat([base, h_aux], dim=-1)))
+        return (base + self.drop(g * h_aux)) * valid
+
+
 class MultiScaleConvFrontend(nn.Module):
     """Parallel multi-scale Conv1D bank (kernels 2,3,4,5) with gated residual fusion for Franco digraph/n-gram extraction."""
 

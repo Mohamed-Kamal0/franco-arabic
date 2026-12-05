@@ -107,6 +107,7 @@ def save_portable_model(
     epoch: int,
     decoding_config: Optional[Dict[str, Any]] = None,
     train_word_freq: Optional[Dict[str, int]] = None,
+    phonetic_stats: Optional[Dict[str, Any]] = None,
 ) -> Path:
     """Save compact inference-ready best_model.pt without optimizer/scaler bloat."""
     cpu_state = {k: v.detach().cpu() for k, v in model_state_dict.items()}
@@ -122,6 +123,7 @@ def save_portable_model(
         "epoch": int(epoch),
         "decoding_config": decoding_config or {"beam_size": 1, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0},
         "train_word_freq": train_word_freq or {},
+        "phonetic_stats": phonetic_stats,
     }
     return atomic_torch_save(payload, path)
 

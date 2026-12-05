@@ -1,0 +1,188 @@
+"""Evaluate the lightweight rule-based phonetic baseline on the frozen cleaned dataset.
+
+Exports the EXACT same standardized artifact schema (`metrics.json`, `error_analysis.json`,
+`predictions.csv`, `confusions.csv`, `model_config.json`, `experiment_metadata.json`) as all
+neural models so `compare_models.py` / Notebook 05 automatically includes it in the leaderboard.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import json
+import time
+from collections import Counter
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from src.data.dataset import load_eval_panel, load_training_rows, verify_cleaned_dataset
+from src.data.phonetic import tokenize_for_alignment
+from src.data.probes import CORE_PHONETIC_PROBES, ENGLISH_LOANWORD_PROBES
+from src.evaluation.error_analysis import export_confusion_csv, run_error_analysis
+from src.evaluation.metrics import compute_corpus_metrics
+from src.models.rule_baseline import RuleBasedPhoneticBaseline
+from src.utils.hardware import detect_hardware
+from src.utils.io import atomic_write_json, discover_cleaned_dataset
+
+
+def _write_predictions_csv(path: Path, records: List[Dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fields = ["ID", "mode", "source", "reference", "prediction"]
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        for r in records:
+            writer.writerow(r)
+
+
+def run_rule_baseline(
+    *,
+    data_dir: Path | str,
+    out_dir: Path | str,
+    experiment_id: str = "00_rule_based_phonetic",
+    eval_test: bool = False,
+) -> Dict[str, Any]:
+    verified = verify_cleaned_dataset(data_dir)
+    dataset_fp = verified["fingerprint"]["dataset_fingerprint"]
+    split_fp = verified["fingerprint"]["split_fingerprint"]
+    out = Path(out_dir).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+
+    baseline = RuleBasedPhoneticBaseline()
+    val_panel = load_eval_panel(data_dir, split="val")
+
+    # Optional train word frequencies for unseen/rare word slices
+    train_word_freq: Dict[str, int] = {}
+    try:
+        train_rows = load_training_rows(data_dir, variant="gold_silver")
+        wc: Counter = Counter()
+        for r in train_rows:
+            wc.update(tokenize_for_alignment(r["source"], "")[0])
+        train_word_freq = dict(wc)
+        n_train_rows = len(train_rows)
+    except Exception:
+        n_train_rows = 0
+
+    t0 = time.monotonic()
+    val_preds = baseline.transliterate_batch([r["Franco"] for r in val_panel])
+    val_sec = time.monotonic() - t0
+
+    val_records = [
+        {
+            "ID": r.get("ID", str(i)),
+            "mode": r.get("mode", "unknown"),
+            "source": r["Franco"],
+            "reference": r["Egyptian"],
+            "prediction": p,
+        }
+        for i, (r, p) in enumerate(zip(val_panel, val_preds))
+    ]
+    val_metrics = compute_corpus_metrics(
+        [r["reference"] for r in val_records],
+        [r["prediction"] for r in val_records],
+        with_edit_rates=True,
+    )
+    error_report = run_error_analysis(val_records, train_word_freq=train_word_freq)
+
+    # Diagnostic probes
+    probe_recs = [
+        {"ID": f"p{i}", "mode": m, "source": s, "reference": t, "prediction": baseline.transliterate_document(s)}
+        for i, (s, t, m) in enumerate(CORE_PHONETIC_PROBES)
+    ]
+    probe_metrics = compute_corpus_metrics([r["reference"] for r in probe_recs], [r["prediction"] for r in probe_recs])
+    en_recs = [
+        {"ID": f"e{i}", "mode": m, "source": s, "reference": t, "prediction": baseline.transliterate_document(s)}
+        for i, (s, t, m) in enumerate(ENGLISH_LOANWORD_PROBES)
+    ]
+    en_metrics = compute_corpus_metrics([r["reference"] for r in en_recs], [r["prediction"] for r in en_recs])
+
+    test_metrics: Optional[Dict[str, Any]] = None
+    if eval_test and (Path(data_dir) / "test.parquet").is_file() and verified["split_manifest"].get("test_has_labels", False):
+        test_panel = load_eval_panel(data_dir, split="test")
+        t_preds = baseline.transliterate_batch([r["Franco"] for r in test_panel])
+        test_recs = [
+            {"ID": r.get("ID", str(i)), "mode": r.get("mode", "unknown"), "source": r["Franco"], "reference": r["Egyptian"], "prediction": p}
+            for i, (r, p) in enumerate(zip(test_panel, t_preds))
+        ]
+        test_metrics = compute_corpus_metrics([r["reference"] for r in test_recs], [r["prediction"] for r in test_recs], with_edit_rates=True)
+        _write_predictions_csv(out / "test_predictions.csv", test_recs)
+
+    mcfg = {"arch": "rule_based_phonetic", "deterministic_rules": True}
+    metrics_payload = {
+        "experiment_id": experiment_id,
+        "model_name": "Rule-Based Phonetic Baseline (Deterministic Academic Reference)",
+        "arch": "rule_based_phonetic",
+        "arch_version": "1.0",
+        "execution_mode": "deterministic",
+        "dataset_fingerprint": dataset_fp,
+        "split_fingerprint": split_fp,
+        "data_variant": "none_zero_shot",
+        "augmentation_enabled": False,
+        "checkpoint_averaging_used": False,
+        "decoding_config": {"beam_size": 1, "length_penalty": 0.0, "phonetic_rerank_weight": 0.0},
+        "decoding_trials": [],
+        "validation": val_metrics,
+        "validation_slices": error_report["slices"],
+        "validation_word_slices": error_report["word_slices"],
+        "core_probes": {"metrics": probe_metrics, "examples": probe_recs},
+        "english_loanword_probes": {"metrics": en_metrics, "examples": en_recs},
+        "test": test_metrics,
+        "parameters": {"total_params": 0, "trainable_params": 0},
+        "training_rows": n_train_rows,
+        "epochs_completed": 0,
+        "training_time_seconds": 0.0,
+        "val_inference_seconds": round(val_sec, 3),
+        "inference_docs_per_second": round(len(val_panel) / max(val_sec, 1e-6), 2),
+        "inference_chars_per_second": round(val_metrics["ref_chars"] / max(val_sec, 1e-6), 1),
+        "peak_gpu_memory_mb": 0.0,
+    }
+    exp_meta = {
+        "experiment_id": experiment_id,
+        "model_name": metrics_payload["model_name"],
+        "arch": "rule_based_phonetic",
+        "arch_version": "1.0",
+        "execution_mode": "deterministic",
+        "created_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "dataset_fingerprint": dataset_fp,
+        "split_fingerprint": split_fp,
+        "hardware": detect_hardware(),
+        "evaluation_protocol": "raw_unicode_corpus_cer_total_edits_div_total_ref_chars",
+        "hyperparameters": {"model": mcfg},
+    }
+
+    atomic_write_json(out / "metrics.json", metrics_payload)
+    atomic_write_json(out / "error_analysis.json", error_report)
+    atomic_write_json(out / "model_config.json", mcfg)
+    atomic_write_json(out / "experiment_metadata.json", exp_meta)
+    _write_predictions_csv(out / "predictions.csv", val_records)
+    export_confusion_csv(out / "confusions.csv", error_report["top_confusions"])
+
+    print(
+        f"=== FINISHED {experiment_id} | Val CER: {val_metrics['CER']:.2%} | "
+        f"Val WER: {val_metrics['WER']:.2%} | Exact: {val_metrics['exact_match']:.2%} | "
+        f"Time: {val_sec:.2f}s ===",
+        flush=True,
+    )
+    return metrics_payload
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, default=None, help="Pre-cleaned dataset directory (auto-discovered if omitted)")
+    parser.add_argument("--out", type=Path, required=True, help="Output directory for standardized metrics & predictions")
+    parser.add_argument("--experiment-id", type=str, default="00_rule_based_phonetic")
+    parser.add_argument("--eval-test", action="store_true")
+    args = parser.parse_args()
+
+    data_dir = discover_cleaned_dataset(args.data)
+    res = run_rule_baseline(
+        data_dir=data_dir,
+        out_dir=args.out,
+        experiment_id=args.experiment_id,
+        eval_test=args.eval_test,
+    )
+    print(json.dumps(res["validation"], indent=2, ensure_ascii=False), flush=True)
+
+
+if __name__ == "__main__":
+    main()

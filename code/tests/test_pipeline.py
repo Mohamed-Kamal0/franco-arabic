@@ -10,6 +10,7 @@ from pathlib import Path
 
 import torch
 
+from eval_rule_baseline import run_rule_baseline
 from src.data.augmentation import FrancoAugmenter
 from src.data.cleaning import run_cleaning_pipeline
 from src.data.dataset import verify_cleaned_dataset
@@ -28,11 +29,13 @@ from src.data.phonetic import (
     tokenize_for_alignment,
 )
 from src.data.semantic import detect_semantic_translation, is_semantic_english_word_pair
+from src.data.statistical_phonetics import StatisticalPhoneticModel
 from src.data.tokenizer import BOS_ID, CharacterTokenizer, PAD_ID, SubwordBPETokenizer
 from src.evaluation.error_analysis import run_error_analysis
 from src.evaluation.metrics import compute_corpus_metrics, edit_operations_traceback, levenshtein_distance
 from src.inference.decoder import beam_decode_batch, ensemble_beam_decode_batch, translate_documents
 from src.models.factory import build_model, count_parameters
+from src.models.rule_baseline import RuleBasedPhoneticBaseline
 from src.reporting.comparison import compare_and_rank
 from src.training.checkpoint import average_state_dicts, load_portable_model, save_portable_model
 from src.training.trainer import run_experiment
@@ -121,6 +124,28 @@ class TestNormalizationAndPhonetics(unittest.TestCase):
         self.assertIn("7abibi", segs[1][0])
         self.assertIn("حبيبي", segs[1][1])
 
+    def test_statistical_phonetic_model_and_rule_baseline(self) -> None:
+        pairs = [
+            ("ana 3ayez aroo7 el gam3a", "أنا عايز أروح الجامعة"),
+            ("el meeting bokra sa3a 10", "الميتينج بكرة ساعة 10"),
+            ("computer 2026", "كمبيوتر 2026"),
+            ("7abibi 5alas ba7ebak", "حبيبي خلاص بحبك"),
+        ] * 5
+        sm = StatisticalPhoneticModel.fit(pairs, min_ctx_count=2, min_word_count=2)
+        sm2 = StatisticalPhoneticModel.from_dict(sm.to_dict())
+        good_sc = sm2.score_candidate("computer 2026", "كمبيوتر 2026")["combined"]
+        sem_sc = sm2.score_candidate("computer 2026", "حاسوب 2026")["combined"]
+        num_bad = sm2.score_candidate("computer 2026", "كمبيوتر 2020")["combined"]
+        self.assertGreater(good_sc, sem_sc + 0.4)
+        self.assertGreater(good_sc, num_bad + 0.2)
+
+        rb = RuleBasedPhoneticBaseline()
+        out = rb.transliterate_document("ana 3ayez computer 2026?")
+        self.assertIn("أنا", out)
+        self.assertIn("عايز", out)
+        self.assertIn("2026", out)
+        self.assertIn("؟", out)
+
 
 class TestModelsAndDecoding(unittest.TestCase):
     def setUp(self) -> None:
@@ -151,11 +176,13 @@ class TestModelsAndDecoding(unittest.TestCase):
         out = aug.augment("ana 3ayez aroo7 el-gam3a", random.Random(7))
         self.assertTrue(len(out) > 0)
 
-    def test_all_three_models_forward_backward_and_kv_cache_equivalence(self) -> None:
+    def test_all_factorial_models_forward_backward_and_kv_cache_equivalence(self) -> None:
         configs = [
             {"arch": "bilstm_attention", "emb_dim": 32, "hidden_dim": 64, "enc_layers": 1, "dec_layers": 1, "dropout": 0.0, "ctc_weight": 0.1},
             {"arch": "char_transformer", "d_model": 32, "nhead": 4, "enc_layers": 2, "dec_layers": 2, "ffn_dim": 64, "dropout": 0.0, "use_rope": True, "use_diagonal_bias": True, "ctc_weight": 0.1},
-            {"arch": "hybrid_cnn_transformer", "d_model": 32, "nhead": 4, "enc_layers": 2, "dec_layers": 2, "ffn_dim": 64, "dropout": 0.0, "use_rope": True, "use_cnn": True, "use_word_pooling": True, "ctc_weight": 0.1},
+            {"arch": "char_cnn_transformer", "d_model": 32, "nhead": 4, "enc_layers": 2, "dec_layers": 2, "ffn_dim": 64, "dropout": 0.0, "use_rope": True, "use_cnn": True, "use_phonetic_features": False, "ctc_weight": 0.1},
+            {"arch": "char_phonetic_transformer", "d_model": 32, "nhead": 4, "enc_layers": 2, "dec_layers": 2, "ffn_dim": 64, "dropout": 0.0, "use_rope": True, "use_cnn": False, "use_phonetic_features": True, "ctc_weight": 0.1},
+            {"arch": "hybrid_cnn_transformer", "d_model": 32, "nhead": 4, "enc_layers": 2, "dec_layers": 2, "ffn_dim": 64, "dropout": 0.0, "use_rope": True, "use_cnn": True, "use_phonetic_features": True, "use_word_pooling": True, "ctc_weight": 0.1},
         ]
         device = torch.device("cpu")
         src_enc = [self.tok.encode_source(s) for s in self.sources[:2]]
@@ -227,7 +254,15 @@ class TestMetricsAndEndToEndPipeline(unittest.TestCase):
 
     def test_end_to_end_clean_train_resume_compare_and_configs(self) -> None:
         # Validate all shipped JSON configs parse cleanly
-        for cfg_name in ("cleaning.json", "bilstm_attention.json", "char_transformer.json", "hybrid_cnn_transformer.json", "best_optimized.json"):
+        for cfg_name in (
+            "cleaning.json",
+            "bilstm_attention.json",
+            "char_transformer.json",
+            "char_cnn_transformer.json",
+            "char_phonetic_transformer.json",
+            "hybrid_cnn_transformer.json",
+            "best_optimized.json",
+        ):
             cfg = load_config(CODE_ROOT / "configs" / cfg_name)
             self.assertIsInstance(cfg, dict)
 
@@ -264,6 +299,7 @@ class TestMetricsAndEndToEndPipeline(unittest.TestCase):
             self.assertTrue((clean_dir / "train_basic.parquet").is_file())
             self.assertTrue((clean_dir / "train_gold.parquet").is_file())
             self.assertTrue((clean_dir / "val.parquet").is_file())
+            self.assertTrue((clean_dir / "phonetic_stats.json").is_file())
             self.assertTrue((clean_dir / "dataset_fingerprint.json").is_file())
             verified = verify_cleaned_dataset(clean_dir, strict_hashes=True)
             self.assertEqual(verified["fingerprint"]["dataset_fingerprint"], summary["dataset_fingerprint"])
@@ -297,24 +333,44 @@ class TestMetricsAndEndToEndPipeline(unittest.TestCase):
             )
             self.assertEqual(res1_resumed["epochs_completed"], 2)
 
-            # Train BiLSTM smoke run on the EXACT same cleaned dataset
-            lstm_cfg = load_config(CODE_ROOT / "configs" / "bilstm_attention.json")
-            exp2_dir = root / "exp_bilstm"
-            res2 = run_experiment(data_dir=clean_dir, out_dir=exp2_dir, config=lstm_cfg, mode="smoke", force_cpu=True)
-            self.assertIn("CER", res2["validation"])
+            # Run lightweight Rule-Based Phonetic Baseline on the EXACT same cleaned dataset
+            exp0_dir = root / "exp_rule"
+            res0 = run_rule_baseline(data_dir=clean_dir, out_dir=exp0_dir)
+            self.assertIn("CER", res0["validation"])
 
-            # Verify portable load & checkpoint averaging
-            m_loaded, tok_loaded, _ = load_portable_model(exp1_dir / "best_model.pt", torch.device("cpu"))
-            out_preds = translate_documents(m_loaded, tok_loaded, ["ana 3ayez"], torch.device("cpu"), beam_size=2)
+            # Train Char+CNN and Char+Phonetic smoke runs for controlled factorial comparison
+            cnn_cfg = load_config(CODE_ROOT / "configs" / "char_cnn_transformer.json")
+            exp_cnn_dir = root / "exp_cnn"
+            run_experiment(data_dir=clean_dir, out_dir=exp_cnn_dir, config=cnn_cfg, mode="smoke", force_cpu=True, cli_overrides={"training": {"epochs": 1}})
+
+            phon_cfg = load_config(CODE_ROOT / "configs" / "char_phonetic_transformer.json")
+            exp_phon_dir = root / "exp_phon"
+            run_experiment(data_dir=clean_dir, out_dir=exp_phon_dir, config=phon_cfg, mode="smoke", force_cpu=True, cli_overrides={"training": {"epochs": 1}})
+
+            hyb_cfg = load_config(CODE_ROOT / "configs" / "hybrid_cnn_transformer.json")
+            exp_hyb_dir = root / "exp_hyb"
+            run_experiment(data_dir=clean_dir, out_dir=exp_hyb_dir, config=hyb_cfg, mode="smoke", force_cpu=True, cli_overrides={"training": {"epochs": 1}})
+
+            # Verify portable load (including bundled phonetic_stats) & checkpoint averaging
+            m_loaded, tok_loaded, payload_loaded = load_portable_model(exp1_dir / "best_model.pt", torch.device("cpu"))
+            self.assertIsNotNone(payload_loaded.get("phonetic_stats"))
+            stat_loaded = StatisticalPhoneticModel.from_dict(payload_loaded["phonetic_stats"])
+            out_preds = translate_documents(
+                m_loaded, tok_loaded, ["ana 3ayez"], torch.device("cpu"),
+                beam_size=2, phonetic_rerank_weight=0.15, phonetic_model=stat_loaded,
+            )
             self.assertEqual(len(out_preds), 1)
             avg_sd = average_state_dicts([exp1_dir / "best_model.pt", exp1_dir / "best_model.pt"])
             self.assertEqual(set(avg_sd.keys()), set(m_loaded.state_dict().keys()))
 
-            # Compare & rank models automatically
+            # Compare & rank all 5 models + verify 4-way Transformer factorial analysis
             cmp_dir = root / "comparison"
-            cmp_summary = compare_and_rank([exp1_dir, exp2_dir], cmp_dir)
-            self.assertEqual(cmp_summary["completed_count"], 2)
+            cmp_summary = compare_and_rank([exp0_dir, exp1_dir, exp_cnn_dir, exp_phon_dir, exp_hyb_dir], cmp_dir)
+            self.assertEqual(cmp_summary["completed_count"], 5)
             self.assertEqual(cmp_summary["incompatible_count"], 0)
+            fac = cmp_summary["transformer_factorial_comparison"]
+            self.assertEqual(len(fac["variants"]), 4)
+            self.assertIsNotNone(fac["winning_transformer_variant"])
             self.assertTrue((cmp_dir / "leaderboard.csv").is_file())
             self.assertTrue((cmp_dir / "winner_config.json").is_file())
 

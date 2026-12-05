@@ -9,6 +9,7 @@ from pathlib import Path
 import torch
 
 from src.data.dataset import load_eval_panel, verify_cleaned_dataset
+from src.data.statistical_phonetics import StatisticalPhoneticModel
 from src.evaluation.error_analysis import export_confusion_csv, run_error_analysis
 from src.inference.decoder import translate_documents
 from src.training.checkpoint import load_portable_model
@@ -51,11 +52,18 @@ def main() -> None:
     lp = args.length_penalty if args.length_penalty is not None else float(dec_cfg.get("length_penalty", 0.6))
     pr = args.phonetic_rerank if args.phonetic_rerank is not None else float(dec_cfg.get("phonetic_rerank_weight", 0.0))
 
+    phon_model = None
+    if first_payload.get("phonetic_stats"):
+        phon_model = StatisticalPhoneticModel.from_dict(first_payload["phonetic_stats"])
+    elif (Path(data_dir) / "phonetic_stats.json").is_file():
+        phon_model = StatisticalPhoneticModel.load(Path(data_dir) / "phonetic_stats.json")
+
     panel = load_eval_panel(data_dir, split=args.split)
     t0 = time.monotonic()
     preds = translate_documents(
         models, tokenizer, [r["Franco"] for r in panel], device,
-        batch_size=args.batch_size, beam_size=beam, length_penalty=lp, phonetic_rerank_weight=pr,
+        batch_size=args.batch_size, beam_size=beam, length_penalty=lp,
+        phonetic_rerank_weight=pr, phonetic_model=phon_model,
     )
     elapsed = time.monotonic() - t0
     records = [

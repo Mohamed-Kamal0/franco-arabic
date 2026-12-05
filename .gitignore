@@ -1,1 +1,37 @@
+# Raw dataset
 dataset.csv
+
+# Python environments and bytecode
+.venv/
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Training artifacts
+*.pt
+*.pth
+*.ckpt
+*.parquet
+checkpoints/
+runs/
+wandb/
+mlruns/
+lightning_logs/
+
+# Generated outputs
+submission.csv
+*.log
+code.zip
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

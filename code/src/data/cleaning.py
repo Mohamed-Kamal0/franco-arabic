@@ -62,6 +62,7 @@ from .phonetic import (
 )
 from .probes import ALL_PROBES
 from .semantic import KNOWN_SEMANTIC_PAIRS, detect_semantic_translation
+from .statistical_phonetics import StatisticalPhoneticModel
 
 csv.field_size_limit(128 << 20)
 
@@ -183,6 +184,7 @@ class CrossFittedVerifier:
         self.ratio_stats: Dict[Tuple[str, int], Tuple[float, float]] = {}
         self.seed_docs_learned: int = 0
         self._predict_cache: Dict[str, str] = {}
+        self.stat_model: Optional[StatisticalPhoneticModel] = None
 
     @staticmethod
     def _bucket(source: str) -> Tuple[str, int]:
@@ -218,6 +220,13 @@ class CrossFittedVerifier:
         self.emissions = {
             k: v for k, v in self.emissions.items() if len(k) == 1 or sum(v.values()) >= 3
         }
+        self.stat_model = StatisticalPhoneticModel.from_counts(
+            self.emissions,
+            self.lexicon,
+            trained_pairs=self.seed_docs_learned,
+            min_ctx_count=3,
+            min_word_count=2,
+        )
 
     def predict_word(self, word: str) -> str:
         cached = self._predict_cache.get(word)
@@ -322,8 +331,18 @@ class CrossFittedVerifier:
             y_span = "".join(ys[j : j + dj])
             if di > 0 and dj > 0:
                 pred = self.predict_word(x_span) if x_span else ""
-                if pred:
-                    oof_scores.append(1.0 - fast_edit_distance(pred, y_span) / max(len(pred), len(y_span), 1))
+                pred_sim = (
+                    (1.0 - fast_edit_distance(pred, y_span) / max(len(pred), len(y_span), 1))
+                    if pred
+                    else None
+                )
+                stat_sim = self.stat_model.word_alignment_score(x_span, y_span)[0] if (self.stat_model and x_span) else None
+                if pred_sim is not None and stat_sim is not None:
+                    oof_scores.append(0.55 * pred_sim + 0.45 * stat_sim)
+                elif pred_sim is not None:
+                    oof_scores.append(pred_sim)
+                elif stat_sim is not None:
+                    oof_scores.append(stat_sim)
                 severe_flags.append(c >= 0.68)
             else:
                 severe_flags.append(c >= 0.75)
@@ -1177,7 +1196,31 @@ def run_cleaning_pipeline(
     ):
         raise RuntimeError(f"CRITICAL LEAKAGE DETECTED after cleaning: {dict(leakage_audit)}")
 
-    # Step 7: Summarize fold-0 learned phonetic emissions & raw corpus profile
+    # Step 7: Export reusable training-only StatisticalPhoneticModel (phonetic_stats.json)
+    # Merging counts across the K training-only fold verifiers requires zero extra pass over raw data.
+    merged_emissions: Dict[Tuple[str, ...], Counter] = defaultdict(Counter)
+    merged_lexicon: Dict[str, Counter] = defaultdict(Counter)
+    for vf in verifiers:
+        for ek, cnts in vf.emissions.items():
+            merged_emissions[ek].update(cnts)
+        for wk, cnts in vf.lexicon.items():
+            merged_lexicon[wk].update(cnts)
+    # Divide by (oof_folds - 1) because each training doc contributed to (K - 1) OOF verifiers
+    scale_div = max(1, len(verifiers) - 1)
+    if scale_div > 1:
+        for cnts in merged_emissions.values():
+            for em in list(cnts.keys()):
+                cnts[em] = max(1, round(cnts[em] / scale_div))
+        for cnts in merged_lexicon.values():
+            for ar_w in list(cnts.keys()):
+                cnts[ar_w] = max(1, round(cnts[ar_w] / scale_div))
+    stat_phon_model = StatisticalPhoneticModel.from_counts(
+        merged_emissions,
+        merged_lexicon,
+        trained_pairs=sum(v.seed_docs_learned for v in verifiers) // scale_div,
+    )
+    stat_phon_model.save(out / "phonetic_stats.json")
+
     fold0_mappings: Dict[str, Dict[str, Any]] = {}
     for ctx_key, cnts in sorted(verifiers[0].emissions.items()):
         if len(ctx_key) == 1:
@@ -1232,6 +1275,12 @@ def run_cleaning_pipeline(
             "conflicts_resolved_by_consensus": export_counts["conflicts_resolved_by_consensus"],
         },
         "oof_verifier_seed_docs": [v.seed_docs_learned for v in verifiers],
+        "statistical_phonetics_summary": {
+            "trained_pairs": stat_phon_model.trained_pairs,
+            "unigram_units": len(stat_phon_model.uni_logp),
+            "context_trigram_keys": len(stat_phon_model.ctx_logp),
+            "word_prior_entries": len(stat_phon_model.word_prior),
+        },
         "signal_means_by_mode": {
             m: {k: round(v / max(b["n"], 1), 4) for k, v in b.items() if k != "n"}
             for m, b in signal_sums.items()
@@ -1297,6 +1346,7 @@ def run_cleaning_pipeline(
         "train_bronze.parquet",
         "val.parquet",
         "test.parquet",
+        "phonetic_stats.json",
         "split_manifest.json",
         "preprocessing_config.json",
     ):

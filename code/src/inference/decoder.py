@@ -12,9 +12,10 @@ import torch.nn.functional as F
 from torch.nn.utils.rnn import pad_sequence
 
 from ..data.normalization import basic_unicode_clean, split_sentences
-from ..data.phonetic import align_words, reverse_ngram_similarity, skeleton_similarity, tokenize_for_alignment
-from ..data.semantic import detect_semantic_translation
+from ..data.statistical_phonetics import StatisticalPhoneticModel
 from ..data.tokenizer import BOS_ID, CharacterTokenizer, EOS_ID, PAD_ID, UNK_ID
+
+_DEFAULT_PHONETIC_SCORER = StatisticalPhoneticModel()
 
 
 def _prepare_src_tensors(
@@ -30,27 +31,14 @@ def _prepare_src_tensors(
     return src_ids.to(device), src_bnds.to(device), src_grps.to(device)
 
 
-def _phonetic_consistency_score(source: str, candidate: str) -> float:
-    """Dialect-preserving phonetic reranking score in [-1, 1] (penalizes semantic translations & omissions)."""
-    if not candidate or not candidate.strip():
-        return -1.0
-    skel_sim, _ = skeleton_similarity(source, candidate)
-    rev_sim = reverse_ngram_similarity(source, candidate)
-    xs, spans = tokenize_for_alignment(source, candidate)
-    ys = [m.group() for m in spans]
-    if not xs or not ys:
-        return 0.5 * skel_sim + 0.5 * rev_sim
-    alignment = align_words(xs, ys)
-    if not alignment:
-        return 0.4 * skel_sim + 0.4 * rev_sim
-    total_w = sum(max(di, dj) for _, _, di, dj, _ in alignment)
-    rule_s = max(0.0, 1.0 - sum(c * max(di, dj) for _, _, di, dj, c in alignment) / max(total_w, 1))
-    sem = detect_semantic_translation(xs, ys, alignment)
-    sem_pen = 0.60 if sem["is_semantic"] else 0.0
-    # Penalize severe word count mismatch (hallucinations or omitted words)
-    ratio = len(ys) / max(len(xs), 1)
-    len_pen = 0.25 if (len(xs) >= 3 and (ratio < 0.55 or ratio > 1.65)) else 0.0
-    return 0.45 * rule_s + 0.30 * rev_sim + 0.25 * skel_sim - sem_pen - len_pen
+def _phonetic_consistency_score(
+    source: str,
+    candidate: str,
+    phonetic_model: Optional[StatisticalPhoneticModel] = None,
+) -> float:
+    """Alignment-aware statistical phonetic reranking score (penalizes semantic translations, omissions & numeric drift)."""
+    scorer = phonetic_model if phonetic_model is not None else _DEFAULT_PHONETIC_SCORER
+    return float(scorer.score_candidate(source, candidate)["combined"])
 
 
 def _has_degenerate_repetition(seq: List[int], ngram: int = 8) -> bool:
@@ -76,6 +64,7 @@ def beam_decode_batch(
     max_len_abs: int = 360,
     repetition_guard: bool = True,
     phonetic_rerank_weight: float = 0.0,
+    phonetic_model: Optional[StatisticalPhoneticModel] = None,
     use_amp: bool = False,
     amp_dtype: torch.dtype = torch.float16,
 ) -> List[str]:
@@ -170,7 +159,7 @@ def beam_decode_batch(
             for ki in range(k):
                 cand_txt = tokenizer.decode_target(ys_list[bi][ki][1:])
                 rel_neural = norm_list[bi][ki] - top_lp  # <= 0
-                phon_s = _phonetic_consistency_score(src_s, cand_txt)
+                phon_s = _phonetic_consistency_score(src_s, cand_txt, phonetic_model=phonetic_model)
                 combined = rel_neural + phonetic_rerank_weight * phon_s
                 if combined > best_combined:
                     best_combined = combined
@@ -193,6 +182,7 @@ def ensemble_beam_decode_batch(
     max_len_abs: int = 360,
     repetition_guard: bool = True,
     phonetic_rerank_weight: float = 0.0,
+    phonetic_model: Optional[StatisticalPhoneticModel] = None,
     use_amp: bool = False,
     amp_dtype: torch.dtype = torch.float16,
 ) -> List[str]:
@@ -204,6 +194,7 @@ def ensemble_beam_decode_batch(
             max_len_ratio=max_len_ratio, max_len_abs=max_len_abs,
             repetition_guard=repetition_guard,
             phonetic_rerank_weight=phonetic_rerank_weight,
+            phonetic_model=phonetic_model,
             use_amp=use_amp, amp_dtype=amp_dtype,
         )
     if not strings:
@@ -300,7 +291,9 @@ def ensemble_beam_decode_batch(
             top_lp = max(norm_list[bi])
             for ki in range(k):
                 cand = tokenizer.decode_target(ys_list[bi][ki][1:])
-                sc = (norm_list[bi][ki] - top_lp) + phonetic_rerank_weight * _phonetic_consistency_score(strings[bi], cand)
+                sc = (norm_list[bi][ki] - top_lp) + phonetic_rerank_weight * _phonetic_consistency_score(
+                    strings[bi], cand, phonetic_model=phonetic_model
+                )
                 if sc > best_score:
                     best_score, best_text = sc, cand
             outputs.append(best_text)
@@ -352,6 +345,7 @@ def translate_documents(
     beam_size: int = 1,
     length_penalty: float = 0.6,
     phonetic_rerank_weight: float = 0.0,
+    phonetic_model: Optional[StatisticalPhoneticModel] = None,
     max_chunk_chars: int = 240,
     use_amp: bool = False,
     amp_dtype: torch.dtype = torch.float16,
@@ -378,12 +372,14 @@ def translate_documents(
                     model_list[0], tokenizer, texts, device,
                     beam_size=beam_size, length_penalty=length_penalty,
                     phonetic_rerank_weight=phonetic_rerank_weight,
+                    phonetic_model=phonetic_model,
                     use_amp=use_amp, amp_dtype=amp_dtype,
                 )
             return ensemble_beam_decode_batch(
                 model_list, tokenizer, texts, device,
                 beam_size=beam_size, length_penalty=length_penalty,
                 phonetic_rerank_weight=phonetic_rerank_weight,
+                phonetic_model=phonetic_model,
                 use_amp=use_amp, amp_dtype=amp_dtype,
             )
         except torch.cuda.OutOfMemoryError:

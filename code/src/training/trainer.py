@@ -34,6 +34,7 @@ from ..data.dataset import (
 )
 from ..data.phonetic import tokenize_for_alignment
 from ..data.probes import ALL_PROBES, CORE_PHONETIC_PROBES, ENGLISH_LOANWORD_PROBES
+from ..data.statistical_phonetics import StatisticalPhoneticModel
 from ..data.tokenizer import (
     BOS_ID,
     CharacterTokenizer,
@@ -198,6 +199,7 @@ def _evaluate_model_on_panel(
     beam_size: int = 1,
     length_penalty: float = 0.6,
     phonetic_rerank_weight: float = 0.0,
+    phonetic_model: Optional[StatisticalPhoneticModel] = None,
     use_amp: bool = False,
     amp_dtype: torch.dtype = torch.float16,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]], float]:
@@ -212,6 +214,7 @@ def _evaluate_model_on_panel(
         beam_size=beam_size,
         length_penalty=length_penalty,
         phonetic_rerank_weight=phonetic_rerank_weight,
+        phonetic_model=phonetic_model,
         use_amp=use_amp,
         amp_dtype=amp_dtype,
     )
@@ -814,6 +817,16 @@ def run_experiment(
             best_model, tok_loaded, best_payload = load_portable_model(best_path, ctx.device)
             used_swa = False
 
+            # Load training-only statistical phonetic model for alignment-aware N-best decoding
+            phon_stats_path = Path(data_dir) / "phonetic_stats.json"
+            if phon_stats_path.is_file():
+                stat_phon_model = StatisticalPhoneticModel.load(phon_stats_path)
+            else:
+                stat_phon_model = StatisticalPhoneticModel.fit(
+                    ((r["source"], r["target"]) for r in train_rows[:30_000]),
+                    max_pairs=25_000,
+                )
+
             # Optional Top-K checkpoint averaging (SWA soup) verified strictly on validation
             if bool(tcfg.get("checkpoint_averaging", False)) and len(top_k_mgr.checkpoint_paths()) >= 2:
                 avg_sd = average_state_dicts(top_k_mgr.checkpoint_paths())
@@ -861,8 +874,9 @@ def run_experiment(
                     {"beam_size": 3, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0},
                     {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0},
                     {"beam_size": 5, "length_penalty": 0.8, "phonetic_rerank_weight": 0.0},
-                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.15},
-                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.30},
+                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.10},
+                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.20},
+                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.35},
                 ]
                 best_dec_cer = float("inf")
                 for cand in candidates:
@@ -872,6 +886,7 @@ def run_experiment(
                         beam_size=cand["beam_size"],
                         length_penalty=cand["length_penalty"],
                         phonetic_rerank_weight=cand["phonetic_rerank_weight"],
+                        phonetic_model=stat_phon_model,
                         use_amp=ctx.use_amp, amp_dtype=ctx.amp_dtype,
                     )
                     decoding_trials.append({**cand, "val_cer": m_c["CER"], "val_wer": m_c["WER"], "seconds": round(sec_c, 2)})
@@ -891,6 +906,7 @@ def run_experiment(
                         beam_size=cand["beam_size"],
                         length_penalty=cand["length_penalty"],
                         phonetic_rerank_weight=cand["phonetic_rerank_weight"],
+                        phonetic_model=stat_phon_model,
                         use_amp=ctx.use_amp, amp_dtype=ctx.amp_dtype,
                     )
                     decoding_trials.append({**cand, "val_cer": m_c["CER"], "val_wer": m_c["WER"], "seconds": round(sec_c, 2)})
@@ -905,6 +921,7 @@ def run_experiment(
                 beam_size=best_dec["beam_size"],
                 length_penalty=best_dec["length_penalty"],
                 phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
+                phonetic_model=stat_phon_model,
                 use_amp=ctx.use_amp, amp_dtype=ctx.amp_dtype,
             )
             error_report = run_error_analysis(val_records, train_word_freq=train_word_freq)
@@ -916,11 +933,13 @@ def run_experiment(
                 best_model, tok_loaded, probe_panel, ctx.device, batch_size=16,
                 beam_size=best_dec["beam_size"], length_penalty=best_dec["length_penalty"],
                 phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
+                phonetic_model=stat_phon_model,
             )
             en_probe_metrics, en_probe_recs, _ = _evaluate_model_on_panel(
                 best_model, tok_loaded, en_probe_panel, ctx.device, batch_size=16,
                 beam_size=best_dec["beam_size"], length_penalty=best_dec["length_penalty"],
                 phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
+                phonetic_model=stat_phon_model,
             )
 
             # Optional held-out test evaluation (ONLY when explicitly requested after model selection!)
@@ -934,11 +953,12 @@ def run_experiment(
                     beam_size=best_dec["beam_size"],
                     length_penalty=best_dec["length_penalty"],
                     phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
+                    phonetic_model=stat_phon_model,
                     use_amp=ctx.use_amp, amp_dtype=ctx.amp_dtype,
                 )
                 _write_predictions_csv(out / "test_predictions.csv", test_records)
 
-            # Update portable checkpoint with tuned decoding config & final val metrics
+            # Update portable checkpoint with tuned decoding config, final val metrics & statistical phonetic table
             save_portable_model(
                 best_path,
                 model_state_dict=best_model.state_dict(),
@@ -951,6 +971,7 @@ def run_experiment(
                 epoch=best_payload.get("epoch", len(history)),
                 decoding_config=best_dec,
                 train_word_freq=train_word_freq,
+                phonetic_stats=stat_phon_model.to_dict(),
             )
 
             total_train_sec = round(time.monotonic() - t_total, 2)

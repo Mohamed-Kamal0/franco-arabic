@@ -1,7 +1,7 @@
 {
-  "experiment_id": "03_hybrid_cnn_transformer",
-  "model_name": "Hybrid Multi-Scale CNN + Phonetic Features + Character Transformer",
-  "arch_version": "2.0",
+  "experiment_id": "03c_char_phonetic_cnn_transformer",
+  "model_name": "Character + Gated Phonetic + Multi-Scale CNN Transformer (Full Hybrid)",
+  "arch_version": "2.1",
   "data": {
     "variant": "gold_silver",
     "use_confidence_weights": false,
@@ -27,7 +27,7 @@
     "use_word_boundaries": true,
     "use_cnn": true,
     "cnn_kernels": [2, 3, 4, 5],
-    "use_word_pooling": true
+    "use_word_pooling": false
   },
   "training": {
     "epochs": 15,

@@ -17,7 +17,7 @@
     }
   },
   "model": {
-    "arch": "hybrid_cnn_transformer",
+    "arch": "char_transformer",
     "d_model": 512,
     "nhead": 8,
     "enc_layers": 6,
@@ -30,11 +30,11 @@
     "use_diagonal_bias": true,
     "diag_bias_init": 0.25,
     "ctc_weight": 0.10,
-    "use_phonetic_features": true,
-    "use_word_boundaries": true,
-    "use_cnn": true,
+    "use_phonetic_features": false,
+    "use_word_boundaries": false,
+    "use_cnn": false,
     "cnn_kernels": [2, 3, 4, 5],
-    "use_word_pooling": true
+    "use_word_pooling": false
   },
   "training": {
     "epochs": 18,

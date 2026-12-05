@@ -9,6 +9,7 @@ from typing import List
 import torch
 
 from src.data.cleaning import stream_csv_rows
+from src.data.statistical_phonetics import StatisticalPhoneticModel
 from src.inference.decoder import translate_documents
 from src.training.checkpoint import load_portable_model
 
@@ -25,6 +26,7 @@ def generate_submission(
     beam_size: int = 4,
     length_penalty: float = 0.6,
     phonetic_rerank: float = 0.0,
+    phonetic_model: StatisticalPhoneticModel | None = None,
 ) -> int:
     rows = list(stream_csv_rows(test_csv, require_target=False))
     ids = [r[0] for r in rows]
@@ -33,6 +35,7 @@ def generate_submission(
         models, tokenizer, sources, device,
         batch_size=batch_size, beam_size=beam_size,
         length_penalty=length_penalty, phonetic_rerank_weight=phonetic_rerank,
+        phonetic_model=phonetic_model,
     )
     pred_map = dict(zip(ids, preds))
     output_csv.parent.mkdir(parents=True, exist_ok=True)
@@ -100,11 +103,17 @@ def main() -> None:
     beam = args.beam if args.beam is not None else int(dec.get("beam_size", 4))
     lp = args.length_penalty if args.length_penalty is not None else float(dec.get("length_penalty", 0.6))
     pr = args.phonetic_rerank if args.phonetic_rerank is not None else float(dec.get("phonetic_rerank_weight", 0.0))
+    phon_model = (
+        StatisticalPhoneticModel.from_dict(first_payload["phonetic_stats"])
+        if first_payload.get("phonetic_stats")
+        else None
+    )
 
     if args.text is not None:
         out = translate_documents(
             models, tokenizer, [args.text], device,
-            batch_size=1, beam_size=beam, length_penalty=lp, phonetic_rerank_weight=pr,
+            batch_size=1, beam_size=beam, length_penalty=lp,
+            phonetic_rerank_weight=pr, phonetic_model=phon_model,
         )[0]
         print(out, flush=True)
     elif args.test_csv is not None:
@@ -112,6 +121,7 @@ def main() -> None:
             models, tokenizer, args.test_csv, args.out, device,
             template_csv=args.template_csv, batch_size=args.batch_size,
             beam_size=beam, length_penalty=lp, phonetic_rerank=pr,
+            phonetic_model=phon_model,
         )
         print(f"Wrote {n:,} verified predictions to {args.out}", flush=True)
     else:
