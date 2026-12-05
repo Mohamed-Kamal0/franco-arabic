@@ -1,0 +1,89 @@
+{
+  "experiment_id": "04_best_optimized_model",
+  "model_name": "Final Optimized Model (Augmentation + Confidence Weighting + Gold Fine-Tuning + SWA + Phonetic Reranking)",
+  "arch_version": "2.0",
+  "data": {
+    "variant": "gold_silver",
+    "use_confidence_weights": true,
+    "tokenizer": "char",
+    "lowercase_source": false,
+    "augment": true,
+    "augment_params": {
+      "word_swap_prob": 0.12,
+      "phonetic_sub_prob": 0.05,
+      "vowel_drop_prob": 0.04,
+      "clitic_jitter_prob": 0.10,
+      "case_jitter_prob": 0.15
+    }
+  },
+  "model": {
+    "arch": "hybrid_cnn_transformer",
+    "d_model": 512,
+    "nhead": 8,
+    "enc_layers": 6,
+    "dec_layers": 6,
+    "ffn_dim": 2048,
+    "dropout": 0.1,
+    "activation": "swiglu",
+    "norm_type": "rmsnorm",
+    "use_rope": true,
+    "use_diagonal_bias": true,
+    "diag_bias_init": 0.25,
+    "ctc_weight": 0.10,
+    "use_phonetic_features": true,
+    "use_word_boundaries": true,
+    "use_cnn": true,
+    "cnn_kernels": [2, 3, 4, 5],
+    "use_word_pooling": true
+  },
+  "training": {
+    "epochs": 18,
+    "lr": 0.0005,
+    "weight_decay": 0.01,
+    "scheduler": "cosine",
+    "warmup_ratio": 0.06,
+    "min_lr_ratio": 0.05,
+    "label_smoothing": 0.05,
+    "grad_clip": 1.0,
+    "max_batch_size": 64,
+    "max_tokens": 14336,
+    "grad_accum": 2,
+    "patience": 5,
+    "ema_decay": 0.999,
+    "curriculum": true,
+    "checkpoint_every_steps": 500,
+    "keep_top_k": 5,
+    "checkpoint_averaging": true,
+    "gold_finetune_epochs": 4,
+    "gold_finetune_lr": 0.00008,
+    "eval_batch_size": 48,
+    "eval_beam_size": 1,
+    "final_beam_size": 5,
+    "length_penalty": 0.6,
+    "tune_decoding_on_val": true,
+    "phonetic_rerank_weight": 0.15,
+    "seed": 42
+  },
+  "modes": {
+    "smoke": {
+      "data": {"max_rows": 512},
+      "model": {"d_model": 64, "nhead": 4, "enc_layers": 2, "dec_layers": 2, "ffn_dim": 192},
+      "training": {"epochs": 2, "gold_finetune_epochs": 1, "max_batch_size": 32, "max_tokens": 2048, "grad_accum": 1, "ema_decay": 0.0, "eval_max_rows": 16, "final_beam_size": 2, "tune_decoding_on_val": false}
+    },
+    "fast": {
+      "data": {"max_rows": 60000},
+      "model": {"d_model": 256, "nhead": 8, "enc_layers": 4, "dec_layers": 4, "ffn_dim": 1024},
+      "training": {"epochs": 8, "gold_finetune_epochs": 2, "max_tokens": 8192, "grad_accum": 2}
+    },
+    "pilot": {
+      "data": {"max_rows": 150000},
+      "model": {"d_model": 384, "nhead": 8, "enc_layers": 6, "dec_layers": 6, "ffn_dim": 1536},
+      "training": {"epochs": 10, "gold_finetune_epochs": 2}
+    },
+    "recommended": {
+      "model": {"d_model": 384, "nhead": 8, "enc_layers": 6, "dec_layers": 6, "ffn_dim": 1536},
+      "training": {"epochs": 16, "gold_finetune_epochs": 3}
+    },
+    "max_perf": {}
+  }
+}

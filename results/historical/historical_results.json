@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0",
+  "audit_date": "2026-12-05",
+  "source_workspace": "d:/cmp_4th/nlp/franco-translator",
+  "raw_corpus_profile": {
+    "total_documents": 542947,
+    "heldout_excluded_in_scan": 48,
+    "non_heldout_documents": 542899,
+    "unique_sources": 542874,
+    "unique_targets": 542860,
+    "extra_exact_pairs": 14,
+    "conflicting_extra_labels": 11,
+    "missing_source": 11,
+    "missing_target": 1,
+    "replacement_character_docs": 47,
+    "source_length_quantiles": {"min": 0, "p10": 952, "median": 1993, "p90": 4332, "p99": 5015, "max": 6805},
+    "target_length_quantiles": {"min": 0, "p10": 800, "median": 1662, "p90": 3799, "p99": 5286, "max": 6770},
+    "target_source_ratio_quantiles": {"p10": 0.7817, "median": 0.8260, "p90": 0.9591, "p99": 1.2101},
+    "source_char_types": 4632,
+    "target_char_types": 5280,
+    "source_word_types": 11071987,
+    "target_word_types": 3715125,
+    "target_digit_script_sample": {
+      "western_0_9_count": 117983,
+      "arabic_indic_count": 10662,
+      "western_share_percent": 91.71
+    }
+  },
+  "historical_tracks": [
+    {
+      "track_id": "track1_legacy_v1_segmented",
+      "description": "Legacy v1 curated segmented panels (1,200 val / 1,200 internal test, <=320 chars, 25% pure English slice, punctuation-stripped / Arabic-Indic forced targets)",
+      "compatible_with_new_splits": false,
+      "models": [
+        {
+          "name": "Legacy Statistical Transducer (sequence_full_strong)",
+          "train_rows": 899963,
+          "val_cer": 0.2107,
+          "val_wer": 0.3656,
+          "val_exact": 0.1767,
+          "test_cer": 0.1389,
+          "test_wer": 0.2715,
+          "test_exact": 0.1933
+        },
+        {
+          "name": "Legacy Hybrid Seq2Seq Transformer (best_transformer.pt.gz, 27.6M, ep 11)",
+          "params": 27588664,
+          "train_rows": 899963,
+          "val_cer": 0.176672,
+          "val_wer": 0.286223,
+          "val_exact": 0.2675,
+          "val_slices": {
+            "franco": {"rows": 540, "cer": 0.048774, "wer": 0.137882, "exact": 0.327778},
+            "mixed": {"rows": 300, "cer": 0.060097, "wer": 0.140423, "exact": 0.226667},
+            "en": {"rows": 300, "cer": 0.559817, "wer": 0.753651, "exact": 0.113333},
+            "unknown": {"rows": 60, "cer": 0.026295, "wer": 0.100877, "exact": 0.700000}
+          },
+          "test_cer": 0.119224,
+          "test_wer": 0.218245,
+          "test_exact": 0.264167,
+          "test_slices": {
+            "franco": {"rows": 544, "cer": 0.047500, "wer": 0.132333, "exact": 0.314338},
+            "mixed": {"rows": 302, "cer": 0.038661, "wer": 0.114947, "exact": 0.188742},
+            "en": {"rows": 293, "cer": 0.459421, "wer": 0.647442, "exact": 0.177474},
+            "unknown": {"rows": 61, "cer": 0.047125, "wer": 0.149254, "exact": 0.606557}
+          },
+          "english_probes_cer": 0.611440
+        }
+      ]
+    },
+    {
+      "track_id": "track2_research_4pct_24doc",
+      "description": "Previous research pipeline (4% document sample, 60,354 audited segments, 24 whole-document verbatim val = 52,921 chars, 24 internal test = 50,682 chars, CPU-only)",
+      "compatible_with_new_splits": false,
+      "models": [
+        {
+          "name": "Statistical Transducer (Unrefined Original)",
+          "train_rows": 57423,
+          "val_cer": 0.1890,
+          "val_wer": 0.4431,
+          "english_probes_cer": 0.3294
+        },
+        {
+          "name": "Statistical Transducer (Refined Original)",
+          "train_rows": 57423,
+          "val_cer": 0.177869,
+          "val_wer": 0.430105,
+          "english_probes_cer": 0.285996
+        },
+        {
+          "name": "Statistical Transducer (Refined Balanced)",
+          "train_rows": 48105,
+          "val_cer": 0.180212,
+          "val_wer": 0.432677,
+          "english_probes_cer": 0.276134
+        },
+        {
+          "name": "Statistical Transducer (Refined Gold, no-repair)",
+          "train_rows": 40250,
+          "val_cer": 0.177245,
+          "val_wer": 0.431894,
+          "test_cer": 0.144489,
+          "test_wer": 0.424933,
+          "english_probes_cer": 0.276134
+        },
+        {
+          "name": "Word-Level Emission Transformer (Pure, ep 12)",
+          "params": 199245,
+          "train_rows": 48105,
+          "val_cer": 0.184010,
+          "val_wer": 0.508723
+        },
+        {
+          "name": "Word-Level Emission Transformer (+ Lookup, ep 12)",
+          "params": 199245,
+          "train_rows": 48105,
+          "val_cer": 0.165001,
+          "val_wer": 0.421494,
+          "english_probes_cer": 0.1913,
+          "val_edit_types": {
+            "deletions": 4334,
+            "substitutions": 3055,
+            "insertions": 1343,
+            "vowel_letter_involvement": 2850,
+            "whitespace_involvement": 1291,
+            "hamza_involvement": 570
+          }
+        },
+        {
+          "name": "Autoregressive Character Control (CPU pilot, 3 ep)",
+          "params": 246631,
+          "train_rows": 4096,
+          "val_cer": 1.3149
+        },
+        {
+          "name": "Autoregressive Alignment Pilot (CPU pilot, 3 ep)",
+          "params": 265575,
+          "train_rows": 4096,
+          "val_cer": 0.7905
+        }
+      ]
+    }
+  ]
+}

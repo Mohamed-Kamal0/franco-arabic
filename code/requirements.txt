@@ -1,0 +1,17 @@
+# Core ML & Data
+torch>=2.3,<3
+pyarrow>=14.0
+numpy>=1.24
+pandas>=1.5
+tqdm>=4.65
+rapidfuzz>=3.0,<4
+
+# Reporting, Charts & Arabic RTL Academic PDF Generation
+matplotlib>=3.7
+pillow>=9.0
+reportlab>=4.0
+arabic-reshaper>=3.0
+python-bidi>=0.4.2
+
+# Optional Demo UI (local/web demo)
+# streamlit>=1.35
