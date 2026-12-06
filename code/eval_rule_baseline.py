@@ -11,6 +11,7 @@ import csv
 import datetime as dt
 import json
 import time
+from tqdm.auto import tqdm
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -35,6 +36,7 @@ def run_rule_baseline(
     statistical: bool = False,
     max_val_docs: Optional[int] = None,
 ) -> Dict[str, Any]:
+    print("Verifying cleaned dataset files...", flush=True)
     verified = verify_cleaned_dataset(data_dir)
     dataset_fp = verified["fingerprint"]["dataset_fingerprint"]
     split_fp = verified["fingerprint"]["split_fingerprint"]
@@ -53,7 +55,7 @@ def run_rule_baseline(
     n_train_rows = 0
 
     t0 = time.monotonic()
-    val_preds = baseline.transliterate_batch([r["Franco"] for r in val_panel])
+    val_preds = [baseline.transliterate_document(r["Franco"]) for r in tqdm(val_panel, desc="Baseline validation predictions", mininterval=5)]
     val_sec = time.monotonic() - t0
 
     val_records = [
@@ -66,11 +68,14 @@ def run_rule_baseline(
         }
         for i, (r, p) in enumerate(zip(val_panel, val_preds))
     ]
+    export_predictions_csv(out / "predictions.csv", val_records)
+    print("Computing corpus metrics...", flush=True)
     val_metrics = compute_corpus_metrics(
         [r["reference"] for r in val_records],
         [r["prediction"] for r in val_records],
         with_edit_rates=True,
     )
+    print(f"Validation CER {val_metrics['CER']:.2%}; computing detailed error analysis...", flush=True)
     error_report = run_error_analysis(val_records, train_word_freq=train_word_freq)
 
     # Diagnostic probes

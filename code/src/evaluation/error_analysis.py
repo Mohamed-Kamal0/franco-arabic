@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+from tqdm.auto import tqdm
 import re
 from collections import Counter, defaultdict
 from difflib import SequenceMatcher
@@ -56,7 +57,7 @@ def run_error_analysis(
     word_coverage = Counter()
 
     scored_rows = []
-    for r in records:
+    for r in tqdm(records, desc="Detailed error analysis", mininterval=5):
         src = r["source"]
         ref = r["reference"]
         pred = r["prediction"]

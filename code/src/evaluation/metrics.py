@@ -45,6 +45,17 @@ def word_edit_distance(ref_words: Sequence[str], hyp_words: Sequence[str]) -> in
 
 def edit_operations_traceback(ref: str, hyp: str) -> Counter:
     """Exact Myers bit-vector Levenshtein traceback returning Counter[(ref_char, hyp_char)] edits."""
+    try:
+        from rapidfuzz.distance.Levenshtein import editops
+    except ImportError:
+        pass
+    else:
+        counts = Counter()
+        for op in editops(ref, hyp):
+            rc = ref[op.src_pos] if op.tag != "insert" else ""
+            hc = hyp[op.dest_pos] if op.tag != "delete" else ""
+            counts[(rc, hc)] += 1
+        return counts
     masks: Dict[str, int] = {}
     for i, ch in enumerate(ref):
         masks[ch] = masks.get(ch, 0) | (1 << i)
