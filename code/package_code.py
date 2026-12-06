@@ -32,7 +32,7 @@ def validate_notebooks(notebooks_dir: Path) -> list[str]:
     validated: list[str] = []
     if not notebooks_dir.is_dir():
         return validated
-    for nb_path in sorted(notebooks_dir.glob("*.ipynb")):
+    for nb_path in sorted(notebooks_dir.rglob("*.ipynb")):
         nb = json.loads(nb_path.read_text(encoding="utf-8"))
         assert nb.get("nbformat") == 4, f"{nb_path.name}: expected nbformat=4"
         assert nb.get("cells"), f"{nb_path.name}: notebook has no cells"
@@ -47,7 +47,7 @@ def validate_notebooks(notebooks_dir: Path) -> list[str]:
                 # Ignore Jupyter shell magics (!...) when syntax checking
                 lines = [ln for ln in src.splitlines() if not ln.lstrip().startswith(("!", "%"))]
                 compile("\n".join(lines), f"{nb_path.name}#cell{idx}", "exec")
-        validated.append(nb_path.name)
+        validated.append(nb_path.relative_to(notebooks_dir).as_posix())
     return validated
 
 
@@ -74,6 +74,16 @@ def build_code_zip(output_zip: Path, code_root: Path = CODE_ROOT) -> Path:
                 json.loads(raw.decode("utf-8"))
             manifest[rel] = hashlib.sha256(raw).hexdigest()
             zf.writestr(rel, raw)
+        for name in nbs:
+            raw = (PROJECT_ROOT / "notebooks" / name).read_bytes()
+            rel = "notebooks/" + name
+            manifest[rel] = hashlib.sha256(raw).hexdigest()
+            zf.writestr(rel, raw)
+        history = PROJECT_ROOT / "results/historical/historical_results.json"
+        if history.is_file():
+            raw = history.read_bytes()
+            manifest["historical_results.json"] = hashlib.sha256(raw).hexdigest()
+            zf.writestr("historical_results.json", raw)
         zf.writestr("SHA256SUMS.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
 
     # Independent integrity verification

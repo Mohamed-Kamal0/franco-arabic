@@ -1,0 +1,27 @@
+{
+  "fingerprint_version": "3.0",
+  "raw_inputs": {
+    "train": "8f2868aaf3fe9d411b8517a61bb3f9d5baf3ec27f5ead17da8157a8c07a714bc"
+  },
+  "raw_csv_name": "dataset.csv",
+  "raw_csv_size_bytes": 3249650003,
+  "config_sha256": "7b50ce56039a66543ba028c501955f11fedf3d4a00fbdbdc773ea18616b50ebd",
+  "split_manifest_sha256": "181ef876a2bbbf48cb04f27ff54bbf32c06506a0ad9080e365124696ed9c246f",
+  "artifact_sha256": {
+    "train.parquet": "58363690af453da5133eba7e505adfd372ef73c366e383f62fb819a63f997390",
+    "train_basic.parquet": "5bc5a3a5382b94036b126d8dee9f09dc3ac07acf7bea1254637220ec0f5613bc",
+    "train_gold.parquet": "26e42ddd9bd5dbc67baf301574f5d2213c8fa45c9b20e5ce05e5ee3dac4ea246",
+    "train_silver.parquet": "697adff4bfa0776ff8da67cbcb0d374b0c62ad0984a6925bda1635498ca342fc",
+    "train_bronze.parquet": "4ccb2c2365219630ede7c16919e858072dba0d67ba7046a540f22f1130f0349b",
+    "val.parquet": "491a66653a57da7797ce6edd8a6f01ac9e5f323d6fd3b8f7c6328871c95be643",
+    "test.parquet": "6200c293e205b5b4fefe71f6865eb8781110df0548d081c048d879d63769ff7d",
+    "phonetic_stats.json": "6b1f69b215c7372f5dc31671e5be8588166031f2291dd4c114ecf59b9c63ea16",
+    "rejected_samples.parquet": "968bd6d756a215ccd37126317352f2bbcc64857a9d81dd21eab8bce74eb216ef",
+    "corrected_samples.parquet": "857068dbe96fd75d21f237df9514737a2ec01edc1e583ba85a1b2c79639f9d75",
+    "staging_exclusions.csv": "6a355d5117baf012c34eec859666f57865e293525684d021d8e88f2bb8d2f97f",
+    "split_manifest.json": "a6ab56de5ade65befd3285e2952b032426a7855060aaa719149c24bbfce0d492",
+    "preprocessing_config.json": "94e6a8e5954eca2e6e121a6c741a63924429153e204628b9103bdb3176d81d47"
+  },
+  "dataset_fingerprint": "fd684341a11b7030ccfac765556ecbe462933be9f97960703f5116aafd5f1fd7",
+  "split_fingerprint": "66a302dd7807013c86b5e01f2c767e8febf57672a17ebbfd3937e12c87705276"
+}

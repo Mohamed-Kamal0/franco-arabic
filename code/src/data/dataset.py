@@ -2,22 +2,26 @@
 from __future__ import annotations
 
 import json
+import heapq
 import math
 import random
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
+import numpy as np
 import torch
 from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import Dataset
 
-from ..utils.io import blake2b_64, sha256_file
+from ..utils.io import blake2b_64, sha256_file, sha256_json
 from .augmentation import FrancoAugmenter
 from .tokenizer import CharacterTokenizer, PAD_ID
 
 
-def verify_cleaned_dataset(data_dir: Path | str, strict_hashes: bool = False) -> Dict[str, Any]:
+def verify_cleaned_dataset(data_dir: Path | str, strict_hashes: bool = True) -> Dict[str, Any]:
     """Verify required files and cryptographic fingerprints of the reusable cleaned dataset."""
     root = Path(data_dir).resolve()
     fp_path = root / "dataset_fingerprint.json"
@@ -29,6 +33,13 @@ def verify_cleaned_dataset(data_dir: Path | str, strict_hashes: bool = False) ->
         )
     fp = json.loads(fp_path.read_text(encoding="utf-8"))
     sm = json.loads(sm_path.read_text(encoding="utf-8"))
+    identity = {k: v for k, v in fp.items() if k not in ("dataset_fingerprint", "split_fingerprint")}
+    if sha256_json(identity) != fp.get("dataset_fingerprint") or sha256_json(sm) != fp.get("split_manifest_sha256"):
+        raise ValueError("Dataset identity or split manifest checksum mismatch")
+    if str(fp.get("fingerprint_version")).startswith("3."):
+        expected_split = sha256_json({k: fp["artifact_sha256"].get(k) for k in ("val.parquet", "test.parquet")})
+        if expected_split != fp.get("split_fingerprint"):
+            raise ValueError("Split fingerprint mismatch")
     if not sm.get("leakage_verified_zero_overlap", False):
         raise ValueError(f"Split manifest in {root} did not pass zero-overlap leakage verification!")
     if strict_hashes:
@@ -40,6 +51,36 @@ def verify_cleaned_dataset(data_dir: Path | str, strict_hashes: bool = False) ->
             if actual != expected:
                 raise ValueError(f"Checksum mismatch for {fpath}: expected {expected[:12]}, got {actual[:12]}")
     return {"fingerprint": fp, "split_manifest": sm}
+
+
+class ArrowTrainingRows(Sequence):
+    """Columnar backing for uncapped runs. Materialize Python strings only for the current batch."""
+    def __init__(self, files, weighted):
+        columns = ["ID", "Franco", "Egyptian", "mode", "tier", "quality_score", "sample_weight"]
+        self.table = pa.concat_tables([pq.read_table(f, columns=columns) for f in files])
+        self.weighted = weighted
+        self.lengths = pc.max_element_wise(pc.utf8_length(self.table["Franco"]),
+                                           pc.utf8_length(self.table["Egyptian"])).to_numpy()
+        self.scores = self.table["quality_score"].to_numpy()
+
+    def __len__(self):
+        return len(self.table)
+
+    def __getitem__(self, index):
+        if isinstance(index, slice):
+            return [self[i] for i in range(*index.indices(len(self)))]
+        if not 0 <= index < len(self):
+            raise IndexError(index)
+        row = self.table.slice(index, 1).to_pylist()[0]
+        return {"ID": row["ID"], "source": row["Franco"], "target": row["Egyptian"], "mode": row["mode"],
+                "tier": row["tier"], "quality_score": row["quality_score"],
+                "weight": row["sample_weight"] if self.weighted else 1.0}
+
+    def __iter__(self):
+        for batch in self.table.to_batches(max_chunksize=8192):
+            for i, s, t, mode, tier, q, w in zip(*(c.to_pylist() for c in batch.columns)):
+                yield {"ID": i, "source": s, "target": t, "mode": mode, "tier": tier,
+                       "quality_score": q, "weight": w if self.weighted else 1.0}
 
 
 def load_training_rows(
@@ -77,35 +118,22 @@ def load_training_rows(
     else:
         raise ValueError(f"Unknown training variant {variant!r}. Choose from basic, gold, silver, gold_silver, all_weighted.")
 
-    rows: List[Dict[str, Any]] = []
-    cols = ["ID", "Franco", "Egyptian", "mode", "tier", "quality_score", "sample_weight"]
-    for fp in files:
-        if not fp.is_file():
-            raise FileNotFoundError(f"Expected cleaned training file missing: {fp}")
-        table = pq.read_table(fp, columns=cols)
-        for batch in table.to_batches(max_chunksize=16384):
-            py_cols = [col.to_pylist() for col in batch.columns]
-            for ident, s, t, mode, tier, q, w in zip(*py_cols):
-                weight = float(w) if (use_confidence_weights or variant == "all_weighted") else 1.0
-                rows.append(
-                    {
-                        "ID": ident,
-                        "source": s,
-                        "target": t,
-                        "mode": mode,
-                        "tier": tier,
-                        "quality_score": float(q),
-                        "weight": weight,
-                    }
-                )
+    def iter_rows():
+        cols = ["ID", "Franco", "Egyptian", "mode", "tier", "quality_score", "sample_weight"]
+        for fp in files:
+            if not fp.is_file():
+                raise FileNotFoundError(f"Expected cleaned training file missing: {fp}")
+            for batch in pq.ParquetFile(fp).iter_batches(batch_size=8192, columns=cols):
+                for ident, src, tgt, mode, tier, score, weight in zip(*(c.to_pylist() for c in batch.columns)):
+                    yield {"ID": ident, "source": src, "target": tgt, "mode": mode, "tier": tier,
+                           "quality_score": score, "weight": weight if use_confidence_weights or variant == "all_weighted" else 1.0}
 
+    if max_rows and max_rows > 0:
+        rows = heapq.nsmallest(max_rows, iter_rows(), key=lambda r: blake2b_64(f"{seed}|{r['ID']}|{r['source'][:64]}"))
+    else:
+        rows = ArrowTrainingRows(files, use_confidence_weights or variant == "all_weighted")
     if not rows:
         raise ValueError(f"Training variant {variant!r} in {root} contains 0 rows.")
-
-    if max_rows is not None and 0 < max_rows < len(rows):
-        # Deterministic subsetting independent of Parquet write order
-        rows.sort(key=lambda r: blake2b_64(f"{seed}|{r['ID']}|{r['source'][:64]}"))
-        rows = rows[:max_rows]
     return rows
 
 
@@ -190,7 +218,12 @@ def build_token_bucket_batches(
 ) -> List[List[int]]:
     """Build length-bucketed, token-capped batches padded to a multiple of world_size for deadlock-free DDP."""
     rng = random.Random(seed + epoch * 997)
-    indices = [i for i, r in enumerate(rows) if r["quality_score"] >= curriculum_min_score]
+    if isinstance(rows, ArrowTrainingRows):
+        indices = np.flatnonzero(rows.scores >= curriculum_min_score).tolist()
+        lengths = rows.lengths
+    else:
+        indices = [i for i, r in enumerate(rows) if r["quality_score"] >= curriculum_min_score]
+        lengths = [max(len(r["source"]), len(r["target"])) for r in rows]
     if not indices:
         indices = list(range(len(rows)))
     rng.shuffle(indices)
@@ -199,11 +232,11 @@ def build_token_bucket_batches(
     mega_size = max(512, max_batch_size * 16)
     for start in range(0, len(indices), mega_size):
         chunk = indices[start : start + mega_size]
-        chunk.sort(key=lambda i: max(len(rows[i]["source"]), len(rows[i]["target"])))
+        chunk.sort(key=lengths.__getitem__)
         cur_batch: List[int] = []
         cur_max_len = 0
         for idx in chunk:
-            seq_len = max(len(rows[idx]["source"]), len(rows[idx]["target"])) + 2
+            seq_len = int(lengths[idx]) + 2
             new_max = max(cur_max_len, seq_len)
             if cur_batch and (
                 len(cur_batch) >= max_batch_size or new_max * (len(cur_batch) + 1) > max_tokens

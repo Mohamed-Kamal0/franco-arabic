@@ -1,0 +1,8 @@
+rank,experiment_id,arch,data_variant,val_cer,val_wer,val_exact_match,test_cer,trainable_params,training_time_seconds,inference_chars_per_second,peak_gpu_memory_mb,execution_mode
+1,07_best_optimized_model,char_cnn_transformer,gold_silver,0.21745362861260895,0.5191060514160407,0.0,,238044,372.87,277739.6,228.72,refinement_pilot
+2,audit_char_cnn_transformer,char_cnn_transformer,gold_silver,0.22199356711136595,0.5486866047683479,0.0,,237915,238.17,293157.9,228.71,alignment_pilot
+3,audit_hybrid_cnn_transformer,hybrid_cnn_transformer,gold_silver,0.2242046271241689,0.5514860262212476,0.0,,250780,209.92,270750.1,229.71,alignment_pilot
+4,audit_char_transformer,char_transformer,gold_silver,0.23084566172745447,0.5813698502309522,0.0,,215131,186.2,346028.1,227.49,alignment_pilot
+5,audit_char_phonetic_transformer,char_phonetic_transformer,gold_silver,0.232565811435461,0.5869686931367517,0.0,,227996,230.25,160982.7,228.99,alignment_pilot
+6,00_statistical_backoff,statistical_backoff,training_only_phonetic_tables,0.237518114590247,0.6615966033686371,0.0,,0,0.0,758872.4,0.0,deterministic
+7,00_rule_based_phonetic,rule_based_phonetic,none_zero_shot,0.2763275196462304,0.7278729062660384,0.0,,0,0.0,523426.3,0.0,deterministic

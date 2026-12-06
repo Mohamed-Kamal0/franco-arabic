@@ -16,7 +16,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True, help="Output directory for checkpoints & standardized results")
     parser.add_argument(
         "--mode",
-        choices=("smoke", "fast", "pilot", "recommended", "max_perf"),
+        choices=("smoke", "fast", "pilot", "alignment_pilot", "refinement_pilot", "recommended", "max_perf"),
         default="recommended",
         help="Execution budget preset",
     )

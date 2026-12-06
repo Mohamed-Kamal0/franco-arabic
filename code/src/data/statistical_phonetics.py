@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+from functools import lru_cache
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -190,6 +191,7 @@ class StatisticalPhoneticModel:
             return lp_uni
         return self.min_logp
 
+    @lru_cache(maxsize=32768)
     def word_alignment_score(self, fr_word: str, ar_word: str) -> Tuple[float, float]:
         """Return (normalized_unit_prob_score in [0, 1], word_prior_prob in [0, 1])."""
         ar_clean = ALL_HARAKAAT_RX.sub("", ar_word)

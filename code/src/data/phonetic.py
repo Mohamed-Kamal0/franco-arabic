@@ -433,6 +433,34 @@ def tokenize_for_alignment(source: str, target: str) -> Tuple[List[str], List[re
     return xs, ys
 
 
+def align_words_fast(xs, ys):
+    """Greedy monotonic alignment with one-token lookahead for local splits, joins and gaps."""
+    i = j = 0
+    steps = []
+    while i < len(xs) and j < len(ys):
+        cost = phonetic_word_cost(xs[i], ys[j])
+        di = dj = 1
+        if cost > 0.36:
+            candidates = [(cost, 1, 1, cost)]
+            if i + 1 < len(xs):
+                merged = phonetic_word_cost(xs[i] + xs[i+1], ys[j])
+                candidates.append((merged + 0.10, 2, 1, merged))
+                if phonetic_word_cost(xs[i+1], ys[j]) < 0.20:
+                    candidates.append((0.40, 1, 0, 0.85))
+            if j + 1 < len(ys):
+                split = phonetic_word_cost(xs[i], ys[j] + ys[j+1])
+                candidates.append((split + 0.10, 1, 2, split))
+                if phonetic_word_cost(xs[i], ys[j+1]) < 0.20:
+                    candidates.append((0.40, 0, 1, 0.85))
+            _, di, dj, cost = min(candidates)
+        steps.append((i, j, di, dj, cost))
+        i += di
+        j += dj
+    steps.extend((k, j, 1, 0, 0.85) for k in range(i, len(xs)))
+    steps.extend((i, k, 0, 1, 0.85) for k in range(j, len(ys)))
+    return steps
+
+
 def align_words(xs: Sequence[str], ys: Sequence[str]) -> List[Tuple[int, int, int, int, float]]:
     """Banded monotonic word alignment supporting 1:1, 2:1, 1:2, 2:2 merges and 1:0/0:1 gaps.
 

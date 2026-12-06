@@ -25,16 +25,20 @@ st.set_page_config(page_title="Franco-to-Arabic Phonetic Transliterator", page_i
 
 
 def _discover_checkpoint() -> Path | None:
-    roots = [
-        Path(__file__).resolve().parent.parent / "results" / "experiments",
-        Path(__file__).resolve().parent,
-        Path.cwd(),
-    ]
-    for r in roots:
-        if r.is_dir():
-            matches = sorted(r.rglob("best_model.pt"))
-            if matches:
-                return matches[-1]
+    import json
+    root = Path(__file__).resolve().parent.parent
+    selection = root / "results" / "leaderboard" / "comparison_summary.json"
+    if selection.is_file():
+        summary = json.loads(selection.read_text(encoding="utf-8"))
+        best = (summary.get("highlights") or {}).get("best_overall") or {}
+        saved = best.get("best_checkpoint")
+        if saved:
+            path = Path(saved)
+            if path.is_file():
+                return path
+            local = root / "results" / "local_pilot" / "final_validation" / path.parent.name / path.name
+            if local.is_file():
+                return local
     return None
 
 
@@ -60,9 +64,6 @@ default_ckpt = _discover_checkpoint()
 with st.sidebar:
     st.subheader("Model Checkpoint")
     ckpt_str = st.text_input("Path to `best_model.pt`", value=str(default_ckpt) if default_ckpt else "")
-    beam_size = st.slider("Beam Size", min_value=1, max_value=6, value=4)
-    length_penalty = st.slider("Length Penalty", min_value=0.2, max_value=1.2, value=0.6, step=0.1)
-    phonetic_rerank = st.slider("Phonetic Rerank Weight", min_value=0.0, max_value=0.5, value=0.15, step=0.05)
 
 if "franco_input" not in st.session_state:
     st.session_state["franco_input"] = EXAMPLES[0]
@@ -90,15 +91,17 @@ if submitted:
             )
     else:
         model, tok, payload, phon, device = _load_engine(ckpt_str)
+        dec = payload.get("decoding_config", {})
         out = translate_documents(
             model,
             tok,
             [text],
             device,
             batch_size=1,
-            beam_size=beam_size,
-            length_penalty=length_penalty,
-            phonetic_rerank_weight=phonetic_rerank,
+            strategy=dec.get("strategy", "autoregressive"),
+            beam_size=int(dec.get("beam_size", 4)),
+            length_penalty=float(dec.get("length_penalty", 0.6)),
+            phonetic_rerank_weight=float(dec.get("phonetic_rerank_weight", 0.0)),
             phonetic_model=phon,
         )[0]
         val_cer = (payload.get("val_metrics") or {}).get("CER")

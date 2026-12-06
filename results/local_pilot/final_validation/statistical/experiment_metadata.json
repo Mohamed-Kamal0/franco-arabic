@@ -1,0 +1,27 @@
+{
+  "experiment_id": "00_statistical_backoff",
+  "model_name": "Statistical emission backoff",
+  "arch": "statistical_backoff",
+  "arch_version": "1.0",
+  "execution_mode": "deterministic",
+  "created_utc": "2026-12-05T15:06:20.322009+00:00",
+  "dataset_fingerprint": "132f6153b3d3f85d82177a5c27743a9de6abc7fb98ab9ca4e89642c6503f64ad",
+  "split_fingerprint": "66a302dd7807013c86b5e01f2c767e8febf57672a17ebbfd3937e12c87705276",
+  "hardware": {
+    "torch_version": "2.11.0+cpu",
+    "cpu_count": 12,
+    "cuda_available": false,
+    "gpu_count": 0,
+    "gpus": [],
+    "bf16_supported": false,
+    "amp_fp16_recommended": false,
+    "ddp_available": false
+  },
+  "evaluation_protocol": "raw_unicode_corpus_cer_total_edits_div_total_ref_chars",
+  "hyperparameters": {
+    "model": {
+      "arch": "statistical_backoff",
+      "deterministic_rules": false
+    }
+  }
+}

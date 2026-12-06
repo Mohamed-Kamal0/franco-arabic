@@ -1,0 +1,95 @@
+{
+  "experiment_id": "local_char_phonetic_transformer_gold_silver",
+  "model_name": "Character + Gated Phonetic Embeddings Transformer (Controlled Factorial Variant)",
+  "arch": "char_phonetic_transformer",
+  "arch_version": "2.1",
+  "execution_mode": "smoke",
+  "created_utc": "2026-12-05T14:57:49.615455+00:00",
+  "dataset_fingerprint": "fd684341a11b7030ccfac765556ecbe462933be9f97960703f5116aafd5f1fd7",
+  "split_fingerprint": "66a302dd7807013c86b5e01f2c767e8febf57672a17ebbfd3937e12c87705276",
+  "seed": 42,
+  "hardware": {
+    "torch_version": "2.14.1+cu126",
+    "cpu_count": 12,
+    "cuda_available": true,
+    "gpu_count": 1,
+    "gpus": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce GTX 1650",
+        "total_memory_gb": 4.0,
+        "compute_capability": "7.5"
+      }
+    ],
+    "bf16_supported": true,
+    "amp_fp16_recommended": true,
+    "ddp_available": false
+  },
+  "world_size": 1,
+  "amp_used": true,
+  "amp_dtype": "torch.float16",
+  "evaluation_protocol": "raw_unicode_corpus_cer_total_edits_div_total_ref_chars",
+  "hyperparameters": {
+    "data": {
+      "variant": "gold_silver",
+      "use_confidence_weights": false,
+      "tokenizer": "char",
+      "lowercase_source": false,
+      "augment": false,
+      "max_rows": 900
+    },
+    "model": {
+      "arch": "char_phonetic_transformer",
+      "d_model": 64,
+      "nhead": 4,
+      "enc_layers": 2,
+      "dec_layers": 2,
+      "ffn_dim": 192,
+      "dropout": 0.1,
+      "activation": "swiglu",
+      "norm_type": "rmsnorm",
+      "use_rope": true,
+      "use_diagonal_bias": true,
+      "diag_bias_init": 0.25,
+      "ctc_weight": 0.1,
+      "use_phonetic_features": true,
+      "use_emission_prior": true,
+      "use_word_boundaries": true,
+      "use_cnn": false,
+      "use_word_pooling": false
+    },
+    "training": {
+      "epochs": 3,
+      "lr": 0.001,
+      "weight_decay": 0.01,
+      "scheduler": "cosine",
+      "warmup_ratio": 0.06,
+      "min_lr_ratio": 0.05,
+      "label_smoothing": 0.05,
+      "grad_clip": 1.0,
+      "max_batch_size": 32,
+      "max_tokens": 2048,
+      "grad_accum": 1,
+      "patience": 5,
+      "ema_decay": 0.0,
+      "curriculum": false,
+      "checkpoint_every_steps": 32,
+      "keep_top_k": 1,
+      "eval_batch_size": 24,
+      "eval_beam_size": 1,
+      "final_beam_size": 1,
+      "length_penalty": 0.6,
+      "seed": 42,
+      "eval_max_rows": 6,
+      "data_config": {
+        "variant": "gold_silver",
+        "use_confidence_weights": false,
+        "tokenizer": "char",
+        "lowercase_source": false,
+        "augment": false,
+        "max_rows": 900
+      },
+      "world_size": 1
+    }
+  }
+}

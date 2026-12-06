@@ -1,0 +1,407 @@
+{
+  "overall": {
+    "rows": 6,
+    "char_edits": 22084,
+    "ref_chars": 15186,
+    "word_edits": 4150,
+    "ref_words": 2527,
+    "exact_matches": 0,
+    "CER": 1.4542341630449098,
+    "WER": 1.6422635536208943,
+    "exact_match": 0.0,
+    "insertions": 13436,
+    "deletions": 4,
+    "substitutions": 8644,
+    "insertion_rate": 0.884762281048334,
+    "deletion_rate": 0.0002634005004609509,
+    "substitution_rate": 0.5692084814961148
+  },
+  "edit_categories": {
+    "punctuation_edits": 316,
+    "vowel_letter_edits": 7815,
+    "whitespace_edits": 2123,
+    "heh_teh_marbuta_edits": 679,
+    "hamza_edits": 341,
+    "digit_script_edits": 53
+  },
+  "slices": {
+    "contains_digraphs": {
+      "rows": 6,
+      "char_edits": 22084,
+      "ref_chars": 15186,
+      "word_edits": 4150,
+      "ref_words": 2527,
+      "exact_matches": 0,
+      "CER": 1.4542341630449098,
+      "WER": 1.6422635536208943,
+      "exact_match": 0.0
+    },
+    "contains_franco_digits": {
+      "rows": 6,
+      "char_edits": 22084,
+      "ref_chars": 15186,
+      "word_edits": 4150,
+      "ref_words": 2527,
+      "exact_matches": 0,
+      "CER": 1.4542341630449098,
+      "WER": 1.6422635536208943,
+      "exact_match": 0.0
+    },
+    "length_long": {
+      "rows": 6,
+      "char_edits": 22084,
+      "ref_chars": 15186,
+      "word_edits": 4150,
+      "ref_words": 2527,
+      "exact_matches": 0,
+      "CER": 1.4542341630449098,
+      "WER": 1.6422635536208943,
+      "exact_match": 0.0
+    },
+    "mode_franco": {
+      "rows": 5,
+      "char_edits": 17700,
+      "ref_chars": 12671,
+      "word_edits": 3343,
+      "ref_words": 2098,
+      "exact_matches": 0,
+      "CER": 1.3968905374477152,
+      "WER": 1.5934223069590085,
+      "exact_match": 0.0
+    },
+    "mode_mixed": {
+      "rows": 1,
+      "char_edits": 4384,
+      "ref_chars": 2515,
+      "word_edits": 807,
+      "ref_words": 429,
+      "exact_matches": 0,
+      "CER": 1.7431411530815109,
+      "WER": 1.881118881118881,
+      "exact_match": 0.0
+    },
+    "ref_quality_gold": {
+      "rows": 6,
+      "char_edits": 22084,
+      "ref_chars": 15186,
+      "word_edits": 4150,
+      "ref_words": 2527,
+      "exact_matches": 0,
+      "CER": 1.4542341630449098,
+      "WER": 1.6422635536208943,
+      "exact_match": 0.0
+    }
+  },
+  "word_slices": {
+    "ambiguous_phonetic_words": {
+      "tokens": 101,
+      "edits": 365,
+      "chars": 489,
+      "CER": 0.7464212678936605,
+      "exact_word_accuracy": 0.0
+    },
+    "digraph_words": {
+      "tokens": 2,
+      "edits": 19,
+      "chars": 9,
+      "CER": 2.111111111111111,
+      "exact_word_accuracy": 0.0
+    },
+    "franco_digit_words": {
+      "tokens": 13,
+      "edits": 73,
+      "chars": 75,
+      "CER": 0.9733333333333334,
+      "exact_word_accuracy": 0.0
+    },
+    "frequent_words": {
+      "tokens": 61,
+      "edits": 187,
+      "chars": 241,
+      "CER": 0.7759336099585062,
+      "exact_word_accuracy": 0.0
+    },
+    "rare_words_1_3": {
+      "tokens": 7,
+      "edits": 25,
+      "chars": 40,
+      "CER": 0.625,
+      "exact_word_accuracy": 0.0
+    },
+    "unseen_words": {
+      "tokens": 36,
+      "edits": 167,
+      "chars": 217,
+      "CER": 0.7695852534562212,
+      "exact_word_accuracy": 0.0
+    }
+  },
+  "word_alignment_coverage": {
+    "total_source_words": 2435,
+    "aligned_scored_words": 104
+  },
+  "top_confusions": [
+    {
+      "reference": "",
+      "predicted": "ل",
+      "count": 4748
+    },
+    {
+      "reference": "",
+      "predicted": "ا",
+      "count": 4424
+    },
+    {
+      "reference": "",
+      "predicted": "م",
+      "count": 3062
+    },
+    {
+      "reference": "",
+      "predicted": " ",
+      "count": 1065
+    },
+    {
+      "reference": "ي",
+      "predicted": "ل",
+      "count": 285
+    },
+    {
+      "reference": "ة",
+      "predicted": "م",
+      "count": 247
+    },
+    {
+      "reference": "ي",
+      "predicted": "م",
+      "count": 237
+    },
+    {
+      "reference": "ن",
+      "predicted": "م",
+      "count": 236
+    },
+    {
+      "reference": "ت",
+      "predicted": "ل",
+      "count": 231
+    },
+    {
+      "reference": "ت",
+      "predicted": "م",
+      "count": 228
+    },
+    {
+      "reference": "و",
+      "predicted": "ل",
+      "count": 215
+    },
+    {
+      "reference": "ن",
+      "predicted": "ل",
+      "count": 192
+    },
+    {
+      "reference": "ر",
+      "predicted": "م",
+      "count": 188
+    },
+    {
+      "reference": "ي",
+      "predicted": "ا",
+      "count": 186
+    },
+    {
+      "reference": "د",
+      "predicted": "ل",
+      "count": 172
+    },
+    {
+      "reference": "ر",
+      "predicted": "ل",
+      "count": 171
+    },
+    {
+      "reference": "ب",
+      "predicted": "ل",
+      "count": 171
+    },
+    {
+      "reference": "و",
+      "predicted": "م",
+      "count": 170
+    },
+    {
+      "reference": "و",
+      "predicted": "ا",
+      "count": 155
+    },
+    {
+      "reference": "ع",
+      "predicted": "ل",
+      "count": 147
+    },
+    {
+      "reference": "ف",
+      "predicted": "ل",
+      "count": 134
+    },
+    {
+      "reference": "ك",
+      "predicted": "ا",
+      "count": 132
+    },
+    {
+      "reference": "س",
+      "predicted": "ل",
+      "count": 130
+    },
+    {
+      "reference": "ع",
+      "predicted": "ا",
+      "count": 130
+    },
+    {
+      "reference": "ت",
+      "predicted": "ا",
+      "count": 129
+    },
+    {
+      "reference": "ب",
+      "predicted": "ا",
+      "count": 121
+    },
+    {
+      "reference": "ب",
+      "predicted": "م",
+      "count": 114
+    },
+    {
+      "reference": "",
+      "predicted": "ي",
+      "count": 113
+    },
+    {
+      "reference": "ه",
+      "predicted": "ل",
+      "count": 113
+    },
+    {
+      "reference": "ة",
+      "predicted": "ل",
+      "count": 111
+    },
+    {
+      "reference": "ك",
+      "predicted": "ل",
+      "count": 111
+    },
+    {
+      "reference": "د",
+      "predicted": "م",
+      "count": 107
+    },
+    {
+      "reference": "و",
+      "predicted": " ",
+      "count": 103
+    },
+    {
+      "reference": "ر",
+      "predicted": "ا",
+      "count": 94
+    },
+    {
+      "reference": "،",
+      "predicted": "م",
+      "count": 92
+    },
+    {
+      "reference": "ع",
+      "predicted": "م",
+      "count": 90
+    },
+    {
+      "reference": "د",
+      "predicted": "ا",
+      "count": 88
+    },
+    {
+      "reference": "س",
+      "predicted": "م",
+      "count": 86
+    },
+    {
+      "reference": " ",
+      "predicted": "م",
+      "count": 80
+    },
+    {
+      "reference": "ه",
+      "predicted": "م",
+      "count": 79
+    }
+  ],
+  "worst_examples": [
+    {
+      "ID": "12339",
+      "mode": "franco",
+      "edits": 5367,
+      "ref_chars": 4525,
+      "row_cer": 1.1861,
+      "source": "Ma3 zeiada sh3beya el-deragat el-morta6ita bel-fezeia bshkel thaabit sana wara sana, ba2a mohim delwa2ty aktr mn ay wa2t fat en el-madares ta3mel a2saa majhood 3shan te7'addar el-talaab lewa7ed mn as3ab kheyarat el-deragat. Fa el-so2al howa eh elly el-mesta2wa el-motaqaddem fe el-fezeia y7'a22oh fe ",
+      "reference": "مع زيادة شعبية الدرجات المرتبطة بالفيزياء بشكل ثابت سنة بعد سنة، بقى مهم دلوقتي أكتر من أي وقت فات إن المدارس تعمل أقصى مجهود عشان تحضر الطلاب لواحد من أصعب خيارات الدرجات. فالسؤال هو إيه اللي المفروض المستوى المتقدم في الفيزياء يحققه في الموضوع ده؟ ده ممكن ينقسم لجزئين أساسيين؛ أولًا إنشاء مستوى قو",
+      "prediction": "الم المال المالم الم المالم المالمالمالمالمالم المالي المالي المالمالم الم الي الم المالم المالم المالم المالمالمالمالي المالي المال الم المالمالم المالم المالمالمالمالمالم الللم الم الي الم المالم المالم الم الم الم المالم الم الم الم ال الم الم اللللم ال الم ال ال ال ال الل ال الم الم ال المال الل"
+    },
+    {
+      "ID": "25980",
+      "mode": "franco",
+      "edits": 4716,
+      "ref_chars": 2982,
+      "row_cer": 1.5815,
+      "source": "3amleya takmeem elma3da, aw ma te3raf bejara7a tadeeeq elma3da belmanzar, heya 3amleya gar7eya betet2asem lemsa3da elafrad elly 3andohom samna mafretta w elnas elly 3andohom makhatir se7eya mertabeta belsamna 3ashan yesetrou 3ala waznhom w se7thom. 7sb mostashfa Brigham & Women's (BWH), tana2ol elso",
+      "reference": "عملية تكميم المعدة، أو ما تعرف بجراحة تضييق المعدة بالمنظار، هي عملية جراحية بتتسعمل لمساعدة الأفراد اللي عندهم سمنة مفرطة والناس اللي عندهم مخاطر صحية مرتبطة بالسمنة عشان يسيطروا على وزنهم وصحتهم. حسب مستشفى بريجهام آند ويمنز (بي دابليو إتش)، تناول السعرات الحرارية والأحجام المناسبة اللي بيوصي بيها",
+      "prediction": "الم المال المالم الي المالم المالمالمالمالمالم المالي المالمالي المالم الم الم الم المالم المالم المالم المالمالمالمالي المالي المال المالم المال المالم المالمالمالمالمالم المالم الم الي الم المالي الي الي الم الم المالم المالم الم الم ال الم الم المالم ال الي الم ال ال الم ال الم ال ال ال المال الل"
+    },
+    {
+      "ID": "35395",
+      "mode": "mixed",
+      "edits": 4384,
+      "ref_chars": 2515,
+      "row_cer": 1.7431,
+      "source": "men kol el amaken el mohema elly momken el wa7ed yzoorha fe el meksik, madina mexico city momken tekoon aktar makan moshawwik lel ehtemam men ben kol el amaken de. el madina de mabnia 3ala b7eera taht el ard, w etbanet 3ala maw23 markaz thaqafi azteky 2adeem, w da bey5allyha malyana 2ahmeeya tarikhe",
+      "reference": "من كل الأماكن المهمة اللي ممكن الواحد يزورها في المكسيك، مدينة مكسيكو سيتي يمكن تكون أكتر مكان مثير للاهتمام من بين كل الأماكن دي. المدينة دي مبنية على بحيرة تحت الأرض، واتبنت على موقع مركز ثقافي أزتكي قديم، وده بيخليها مليانة أهمية تاريخية. الاسم الأصلي للمدينة كان تينوتشيتيتلان، وده كان ممكن يكون ",
+      "prediction": "- المالمالم المالم المالم المالمالمالمالمالم المالي المالمالي المالي الم الم الي الي المالمالم المالم الم المالمالمالي الي المالي المال المالمالم الم الم المالمالمالمالمالمالمالم الم الي المالمالم الم الم الم الم المالمالم الم الم الم ال الم الم المالم الم الم الم ال ال الم ال ال الم ال الم المالم ا"
+    },
+    {
+      "ID": "877",
+      "mode": "franco",
+      "edits": 2716,
+      "ref_chars": 2305,
+      "row_cer": 1.1783,
+      "source": "laysstrshyr, 7 may 7, 2015 - sharikat blwsky lltswyr aljwy btstakshf qwdt alswbr kmbywtrat fy m3aljyt wteqdyym khrayt thlathyt al'ab3ad, ally bt7twy 3la trylywnat mn nqat albyanat, lmjmw3a mn altbyqaat albey2yt.\nmn khlal alt3awn m3 HPC mydlandz wkhabarat mn me3had karlsrwsh lltekhnwlwjyia (KIT) fe a",
+      "reference": "ليسترشير، ٧ مايو ٢٠١٥ - شركة بلوسكاي للتصوير الجوي بتستكشف قوة السوبر كمبيوترات في معالجة وتقديم خرائط ثلاثية الأبعاد، اللي بتحتوي على تريليونات من نقاط البيانات، لمجموعة من التطبيقات البيئية.\nمن خلال التعاون مع HPC ميدلاندز وخبراء من معهد كارلسروه للتكنولوجيا (KIT) في ألمانيا، بلوسكاي قدرت بالفعل ت",
+      "prediction": "الم المال اللم المالم المالم المالمالمالمالمالم المالي المالي المالمالم الم الم المالمالم المالم المالم المالمالمالمالي المالمالي المالالمالمالمالم المالم المالمالمالمالمالماللم الم الي الم المالي المالي الم الم الم المالم الم الم الم ال الم الم الم الل ال الم ال ال ال ال اللل ال الم ال ال الللللللل"
+    },
+    {
+      "ID": "16623",
+      "mode": "franco",
+      "edits": 2547,
+      "ref_chars": 1397,
+      "row_cer": 1.8232,
+      "source": "madrassa el sa7a w el raya el egtema3eya fe gam3et Essex betshage3 el talaba 3ala el sa7a el nafseyya el ejabeya w el rafaheya w el raya el ra7ema. el madrassa de belzat tefdet mabadarat ketir 3ashan te2le2 tha9afa shamila. el madrassa betrkez 3ala el tamkeen w sema3 sot el talaba k3awamel mohima 3a",
+      "reference": "مدرسة الصحة والرعاية الاجتماعية في جامعة إسكس بتشجع الطلبة على الصحة النفسية الإيجابية والرفاهية والرعاية الرحيمة. المدرسة دي بالذات طبقت مبادرات كتير عشان تخلق ثقافة شاملة. المدرسة بتركز على التمكين وسماع صوت الطلبة كعوامل مهمة عشان الطلبة يحسوا بقيمتهم ويكونوا جزء من مجتمع. ده بيساعد على ضمان إن ا",
+      "prediction": "الم المالمالم المالم المالمالم المالمالمالمالم المالمالمالمالمالمالمالم اللم الم المالمالمالمالم المال المالمالمالمالمالمالمالمال الم المال اللمال المالم المالمالمالمالمالم الللم الم المالم المالم المالم الم الم الم المالم الم الم الم ال ال الم الم اللل الم ا  الم المالم المالم الم المالم المالمالما"
+    },
+    {
+      "ID": "30031",
+      "mode": "franco",
+      "edits": 2354,
+      "ref_chars": 1462,
+      "row_cer": 1.6101,
+      "source": "Ya gama3a, elnaharda yom tarekhy l nady elahly el3areeq! Ana Yasser, wa7ed mn meshage3y nady elahly elmokhleseen, we 3ayez asharakkom far7ty bel5abar elly sem3to elnaharda.\n\nFe egtema3 magles edara nady elahly elly 7asal elnaharda, elcaptain Mahmoud elKhatib rayes elnady 3rad tafaseel khotwat keteee",
+      "reference": "يا جماعة، النهاردة يوم تاريخي لنادي الأهلي العريق! أنا ياسر، واحد من مشجعي النادي الأهلي المخلصين، وعايز أشارككم فرحتي بالخبر اللي سمعته النهاردة.\n\nفي اجتماع مجلس إدارة النادي الأهلي اللي حصل النهاردة، الكابتن محمود الخطيب رئيس النادي عرض تفاصيل خطوات كتير اتاخدت في الفترة اللي فاتت عشان بناء استاد ",
+      "prediction": "الم المال المالم الي المالم المالمالمالمالي الم الي المالمالي المالي الم الم الم المالم المالم المالم الم المالمالمالمالي المالي المال الم المالم المالم المالمالمالمالمالم الللم الم الي الم المالي الم الي الم ال ال المالم المالم الم الم ال الم الم الللم ال الم ال ال ال ال الم ال ال الم ال المال الما"
+    }
+  ]
+}

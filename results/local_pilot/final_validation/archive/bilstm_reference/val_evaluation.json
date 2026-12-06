@@ -1,0 +1,553 @@
+{
+  "split": "val",
+  "checkpoints": [
+    "results\\local_pilot\\final_validation\\archive\\bilstm_reference\\best_model.pt"
+  ],
+  "dataset_fingerprint": "132f6153b3d3f85d82177a5c27743a9de6abc7fb98ab9ca4e89642c6503f64ad",
+  "decoding": {
+    "strategy": "autoregressive",
+    "beam_size": 1,
+    "length_penalty": 0.6,
+    "phonetic_rerank_weight": 0.0
+  },
+  "elapsed_seconds": 43.032,
+  "overall": {
+    "rows": 120,
+    "char_edits": 214951,
+    "ref_chars": 254629,
+    "word_edits": 44141,
+    "ref_words": 42866,
+    "exact_matches": 0,
+    "CER": 0.8441732874103107,
+    "WER": 1.0297438529370597,
+    "exact_match": 0.0,
+    "insertions": 57199,
+    "deletions": 34874,
+    "substitutions": 122878,
+    "insertion_rate": 0.22463662819238972,
+    "deletion_rate": 0.13696004775575446,
+    "substitution_rate": 0.4825766114621665
+  },
+  "edit_categories": {
+    "whitespace_edits": 26612,
+    "punctuation_edits": 6755,
+    "vowel_letter_edits": 79300,
+    "heh_teh_marbuta_edits": 27063,
+    "hamza_edits": 6773,
+    "digit_script_edits": 1703
+  },
+  "slices": {
+    "contains_digraphs": {
+      "rows": 116,
+      "char_edits": 202403,
+      "ref_chars": 244418,
+      "word_edits": 42134,
+      "ref_words": 41294,
+      "exact_matches": 0,
+      "CER": 0.8281018582919425,
+      "WER": 1.0203419382961205,
+      "exact_match": 0.0
+    },
+    "contains_franco_digits": {
+      "rows": 118,
+      "char_edits": 213426,
+      "ref_chars": 253386,
+      "word_edits": 43893,
+      "ref_words": 42669,
+      "exact_matches": 0,
+      "CER": 0.8422959437380123,
+      "WER": 1.0286859312381353,
+      "exact_match": 0.0
+    },
+    "length_long": {
+      "rows": 119,
+      "char_edits": 214928,
+      "ref_chars": 254608,
+      "word_edits": 44137,
+      "ref_words": 42862,
+      "exact_matches": 0,
+      "CER": 0.844152579651857,
+      "WER": 1.0297466287154122,
+      "exact_match": 0.0
+    },
+    "length_short": {
+      "rows": 1,
+      "char_edits": 23,
+      "ref_chars": 21,
+      "word_edits": 4,
+      "ref_words": 4,
+      "exact_matches": 0,
+      "CER": 1.0952380952380953,
+      "WER": 1.0,
+      "exact_match": 0.0
+    },
+    "mode_franco": {
+      "rows": 89,
+      "char_edits": 145879,
+      "ref_chars": 175639,
+      "word_edits": 30432,
+      "ref_words": 29701,
+      "exact_matches": 0,
+      "CER": 0.8305615495419583,
+      "WER": 1.0246119659270732,
+      "exact_match": 0.0
+    },
+    "mode_mixed": {
+      "rows": 28,
+      "char_edits": 61189,
+      "ref_chars": 72739,
+      "word_edits": 12453,
+      "ref_words": 12184,
+      "exact_matches": 0,
+      "CER": 0.8412131043869177,
+      "WER": 1.0220781352593564,
+      "exact_match": 0.0
+    },
+    "mode_unknown": {
+      "rows": 3,
+      "char_edits": 7883,
+      "ref_chars": 6251,
+      "word_edits": 1256,
+      "ref_words": 981,
+      "exact_matches": 0,
+      "CER": 1.2610782274836025,
+      "WER": 1.2803261977573903,
+      "exact_match": 0.0
+    },
+    "ref_quality_gold": {
+      "rows": 106,
+      "char_edits": 174607,
+      "ref_chars": 207514,
+      "word_edits": 35935,
+      "ref_words": 35228,
+      "exact_matches": 0,
+      "CER": 0.8414227473808996,
+      "WER": 1.0200692630861814,
+      "exact_match": 0.0
+    },
+    "ref_quality_noisy_or_hard": {
+      "rows": 4,
+      "char_edits": 12548,
+      "ref_chars": 10211,
+      "word_edits": 2007,
+      "ref_words": 1572,
+      "exact_matches": 0,
+      "CER": 1.2288708255802565,
+      "WER": 1.2767175572519085,
+      "exact_match": 0.0
+    },
+    "ref_quality_silver": {
+      "rows": 10,
+      "char_edits": 27796,
+      "ref_chars": 36904,
+      "word_edits": 6199,
+      "ref_words": 6066,
+      "exact_matches": 0,
+      "CER": 0.7531974853674398,
+      "WER": 1.0219254863171776,
+      "exact_match": 0.0
+    }
+  },
+  "word_slices": {
+    "ambiguous_phonetic_words": {
+      "tokens": 250,
+      "edits": 747,
+      "chars": 1175,
+      "CER": 0.6357446808510638,
+      "exact_word_accuracy": 0.0
+    },
+    "digraph_words": {
+      "tokens": 3,
+      "edits": 25,
+      "chars": 16,
+      "CER": 1.5625,
+      "exact_word_accuracy": 0.0
+    },
+    "franco_digit_words": {
+      "tokens": 39,
+      "edits": 179,
+      "chars": 221,
+      "CER": 0.8099547511312217,
+      "exact_word_accuracy": 0.0
+    },
+    "frequent_words": {
+      "tokens": 179,
+      "edits": 478,
+      "chars": 758,
+      "CER": 0.6306068601583114,
+      "exact_word_accuracy": 0.0
+    },
+    "rare_words_1_3": {
+      "tokens": 24,
+      "edits": 72,
+      "chars": 121,
+      "CER": 0.5950413223140496,
+      "exact_word_accuracy": 0.0
+    },
+    "unseen_words": {
+      "tokens": 50,
+      "edits": 205,
+      "chars": 304,
+      "CER": 0.6743421052631579,
+      "exact_word_accuracy": 0.0
+    }
+  },
+  "word_alignment_coverage": {
+    "total_source_words": 41221,
+    "aligned_scored_words": 253
+  },
+  "top_confusions": [
+    {
+      "reference": "",
+      "predicted": "ا",
+      "count": 15020
+    },
+    {
+      "reference": "",
+      "predicted": "م",
+      "count": 8253
+    },
+    {
+      "reference": "",
+      "predicted": "ل",
+      "count": 7450
+    },
+    {
+      "reference": "",
+      "predicted": "ر",
+      "count": 6928
+    },
+    {
+      "reference": "",
+      "predicted": "ي",
+      "count": 6327
+    },
+    {
+      "reference": "",
+      "predicted": "ن",
+      "count": 5610
+    },
+    {
+      "reference": " ",
+      "predicted": "",
+      "count": 5403
+    },
+    {
+      "reference": "",
+      "predicted": "ة",
+      "count": 5375
+    },
+    {
+      "reference": " ",
+      "predicted": "ا",
+      "count": 2557
+    },
+    {
+      "reference": "و",
+      "predicted": "",
+      "count": 2348
+    },
+    {
+      "reference": " ",
+      "predicted": "ل",
+      "count": 2073
+    },
+    {
+      "reference": "و",
+      "predicted": "ا",
+      "count": 2011
+    },
+    {
+      "reference": "ت",
+      "predicted": "",
+      "count": 1987
+    },
+    {
+      "reference": " ",
+      "predicted": "م",
+      "count": 1935
+    },
+    {
+      "reference": "",
+      "predicted": " ",
+      "count": 1895
+    },
+    {
+      "reference": "ل",
+      "predicted": "",
+      "count": 1651
+    },
+    {
+      "reference": "ب",
+      "predicted": "",
+      "count": 1633
+    },
+    {
+      "reference": " ",
+      "predicted": "ر",
+      "count": 1570
+    },
+    {
+      "reference": "ع",
+      "predicted": "ا",
+      "count": 1527
+    },
+    {
+      "reference": "ا",
+      "predicted": "",
+      "count": 1525
+    },
+    {
+      "reference": "ت",
+      "predicted": "ا",
+      "count": 1473
+    },
+    {
+      "reference": "ي",
+      "predicted": "",
+      "count": 1451
+    },
+    {
+      "reference": "ي",
+      "predicted": "ا",
+      "count": 1416
+    },
+    {
+      "reference": "ن",
+      "predicted": "",
+      "count": 1410
+    },
+    {
+      "reference": "و",
+      "predicted": "ي",
+      "count": 1394
+    },
+    {
+      "reference": "ا",
+      "predicted": "ي",
+      "count": 1355
+    },
+    {
+      "reference": "ل",
+      "predicted": "ر",
+      "count": 1354
+    },
+    {
+      "reference": "ت",
+      "predicted": "ة",
+      "count": 1349
+    },
+    {
+      "reference": "ن",
+      "predicted": "ة",
+      "count": 1324
+    },
+    {
+      "reference": "ت",
+      "predicted": "م",
+      "count": 1293
+    },
+    {
+      "reference": " ",
+      "predicted": "ن",
+      "count": 1273
+    },
+    {
+      "reference": "ع",
+      "predicted": "",
+      "count": 1184
+    },
+    {
+      "reference": "ف",
+      "predicted": "ر",
+      "count": 1181
+    },
+    {
+      "reference": "د",
+      "predicted": "",
+      "count": 1143
+    },
+    {
+      "reference": "ب",
+      "predicted": "ر",
+      "count": 1127
+    },
+    {
+      "reference": "و",
+      "predicted": "م",
+      "count": 1111
+    },
+    {
+      "reference": "ب",
+      "predicted": "ا",
+      "count": 1108
+    },
+    {
+      "reference": "م",
+      "predicted": "",
+      "count": 1098
+    },
+    {
+      "reference": "و",
+      "predicted": "ر",
+      "count": 1091
+    },
+    {
+      "reference": "ت",
+      "predicted": "ن",
+      "count": 1062
+    }
+  ],
+  "worst_examples": [
+    {
+      "ID": "133855",
+      "mode": "mixed",
+      "edits": 4665,
+      "ref_chars": 3960,
+      "row_cer": 1.178,
+      "source": "استخدم زر Tab وأزرار الأسهم لفوق ولتحت عشان تختار عناصر القائمة.\nتقنيات علوم الإدارة في الموارد المائية. أنظمة الموارد المائية والسدود والخزانات وهندسة الأنهار والترميم والنمذجة.\nالمية عنصر أساسي لكل أشكال الحياة. في المادة دي، هنلقي نظرة على المية السطحية والجوفية، والـsupply والـdemand، خصوصًا فيم",
+      "reference": "استخدم زر Tab وأزرار الأسهم لأعلى ولأسفل لاختيار عناصر القائمة.\nتقنيات علوم الإدارة في الموارد المائية. أنظمة الموارد المائية والسدود والخزانات وهندسة الأنهار والترميم والنمذجة.\nالماء عنصر أساسي لكل أشكال الحياة. في هذه المادة، حنلقي نظرة على المياه السطحية والجوفية، جانب العرض والطلب، خصوصًا فيما ي",
+      "prediction": "المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنار\nالمنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنا"
+    },
+    {
+      "ID": "288318",
+      "mode": "unknown",
+      "edits": 4477,
+      "ref_chars": 3547,
+      "row_cer": 1.2622,
+      "source": "بولندا ودول البلطيق\nالمصادر: دراسات مكتبة الكونجرس القطرية؛ كتاب حقائق العالم لوكالة المخابرات المركزية\nفي مناسبات عديدة بعد منتصف عام 1989، أظهرت الحكومة البولندية تعاطفاً مع حركة الاستقلال الليتوانية المتزايدة. بعد إعلان ليتوانيا الاستقلال في مارس 1990، كان عضو مجلس الشيوخ البولندي هو أول ممثل حكو",
+      "reference": "بولندا ودول البلطيق\nالمصادر: دراسات مكتبة الكونجرس القطرية؛ كتاب حقائق العالم لوكالة المخابرات المركزية\nفي مناسبات عديدة بعد منتصف عام 1989، أظهرت الحكومة البولندية تعاطفًا مع حركة الاستقلال الليتوانية المتزايدة. بعد إعلان ليتوانيا الاستقلال في مارس 1990، كان عضو مجلس الشيوخ البولندي هو أول ممثل حكو",
+      "prediction": "المنارية المنارية المنارية المنارية المنارية المن\nالمنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية ال\nالمنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المن"
+    },
+    {
+      "ID": "279240",
+      "mode": "mixed",
+      "edits": 4283,
+      "ref_chars": 4547,
+      "row_cer": 0.9419,
+      "source": "m3dlat trakm thani 2oksid elkrbwn fe elgaw, 7sb ma zkrtuh el2edara elwatanya llm7eet walglaf elgawy (NOAA), ybdo anha traj3t qeelaan fe elrby3 elawl. elmagaseb elmqarana mn elrby3 elawl le3am 2016 ela elrby3 elawl le3am 2017 7waly 2.8 gza2 fe elmlywn. rbma sa3dt zahra elnenyena elda3efa fe alm7eet a",
+      "reference": "معدلات تراكم ثاني أكسيد الكربون في الجو، حسب ما ذكرته الإدارة الوطنية للمحيطات والغلاف الجوي (NOAA)، يبدو أنها تراجعت قليلاً في الربع الأول. المكاسب المقارنة من الربع الأول لعام 2016 إلى الربع الأول لعام 2017 حوالي 2.8 جزء في المليون. ربما ساعدت ظاهرة النينيا الضعيفة في المحيط الهادئ في أواخر عام 20",
+      "prediction": "المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية الم المنار المنارية المنارية المنارية ا"
+    },
+    {
+      "ID": "204818",
+      "mode": "franco",
+      "edits": 3744,
+      "ref_chars": 2978,
+      "row_cer": 1.2572,
+      "source": "fe azma dبلومaseya btelf gz2 mn geza 2borneo b3d ma elthwar elflbynyen saytro 3la mnt2a na2ya mn wlaaya sabah elmalizia kjz2 mn nza322 eqlymy 2dym mn m2at elsnyn. qwat elamn elmalizia 7aasrt mn 100 l200 frd mn elgish elmalaky lsolw, elly mt7snyn fe qarya lahad dato mn osbo3en 3shan ydhgto 3la mt2alb",
+      "reference": "في أزمة دبلوماسية بتلف جزء من جزيرة بورنيو بعد ما الثوار الفلبينيين سيطروا على منطقة نائية من ولاية صباح الماليزية كجزء من نزاع إقليمي قديم من مئات السنين. قوات الأمن الماليزية حاصرت من 100 لـ 200 فرد من الجيش الملكي لسولو، اللي متحصنين في قرية لاهاد داتو من أسبوعين عشان يضغطوا على مطالبهم التاريخية",
+      "prediction": "المنار المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنار المناري"
+    },
+    {
+      "ID": "66125",
+      "mode": "franco",
+      "edits": 3736,
+      "ref_chars": 4926,
+      "row_cer": 0.7584,
+      "source": "1. Bmgrd ma tmars aw t3mel 3la wagb bnya elbyanaat aw wagb el5warzmya, 6ab2ha 3la lghat elbrmga elmfadla ldk.\n2. 3aref en bnya elbyanaat w el5warzmya de elmfrod tkon lghat ghyr msdda.\n3. n2ta mhma lwagb bnya elbyanaat w elmos3da fe wagb el5warzmya:-\n4. asaseyat wagb bnya elbyanaat w wagb el5warzmya.",
+      "reference": "بمجرد ما تمارس أو تعمل على واجب بنية البيانات أو واجب الخوارزمية، طبقها على لغة البرمجة المفضلة لديك.\nاعرف إن بنية البيانات والخوارزمية دي المفروض تكون لغة غير مصدقة.\nنقطة مهمة لواجب بنية البيانات والمساعدة في واجب الخوارزمية:-\nأساسيات واجب بنية البيانات وواجب الخوارزمية.\nخوارزميات الترتيب -\nالترتيب",
+      "prediction": "المنار المنارية المنارية المنارة المنارة المنار\nالمنارية المنارية الميرية المنارية الميرية المنارية الميرية المنارية الميرية المنارية الميرية المنارية الميرية المنارية الميرية المنارية ا\nالمنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنا"
+    },
+    {
+      "ID": "86407",
+      "mode": "franco",
+      "edits": 3706,
+      "ref_chars": 4702,
+      "row_cer": 0.7882,
+      "source": "Mmeezat 5warzmeyat elta3lem elally fe sana 2022\n\nelta3lem elally howa derasa barameg elcomputer elly bet2dar tet3alem men 3'eer ma tekon mbramga beshra7. 2ahna delwa2ty fe 3asr elalat elly bet2dar tet3alem men elbeyanaty, w tet5ad kararate bmo2stawa me3en men elest2lalyya, w bt7asan ma3a el5ebra. 5w",
+      "reference": "مميزات خوارزميات التعلم الآلي في سنة 2022\nالتعلم الآلي هو دراسة برامج الكمبيوتر اللي بتقدر تتعلم من غير ما تكون مبرمجة بشكل صريح. احنا دلوقتي في عصر الآلات اللي بتقدر تتعلم من البيانات، وتاخد قرارات بمستوى معين من الاستقلالية، وتتحسن مع الخبرة. خوارزميات التعلم الآلي بتسمح للشركات باستغلال فرص غير م",
+      "prediction": "المنارية المنارة المنارة المنار\n\nالمالية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية ا المالية المنارية الميارة الميارة الميار المنارية المنارية المنارية المنارية ا"
+    },
+    {
+      "ID": "401543",
+      "mode": "franco",
+      "edits": 3677,
+      "ref_chars": 3064,
+      "row_cer": 1.2001,
+      "source": "Esmy Sala, sett beet masreya mn Eskndreya, w3andy 46 sana. Ana mesh mot3lma, w2a3da fe el beet ma3 gawzy w5amsa 3yal, ya3ny beetna feeh sab3a afrad. Ana mn el taba2a elly taht, ya3ny mostwana el mady waty, bs ana radya b7yaty, wb7md rbna 3la kol 7aga. Se7ty mesh kwayesa, bs 7asa eny mst2wla 3la 7yat",
+      "reference": "اسمي سَلَى، ستّ بيت مصرية من إسكندرية، وعندي 46 سنة. أنا مش متعلمة، وقاعدة في البيت مع جوزي وخمسة عيال، يعني بيتنا فيه سبعة أفراد. أنا من الطبقة اللي تحت، يعني مستوانا المادي واطي، بس أنا راضية بحياتي، وبحمد ربنا على كل حاجة. صحتي مش كويسة، بس حاسة إني مسيطرة على حياتي بشكل معقول.\n\nأهم حاجة في حياتي",
+      "prediction": "المنارية الميرية الميرية المي المرارية الميرية الميرية المي المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنار المنارية المنارية المنارية المنارية المنارية المنارية"
+    },
+    {
+      "ID": "229659",
+      "mode": "franco",
+      "edits": 3554,
+      "ref_chars": 5239,
+      "row_cer": 0.6784,
+      "source": "1. Elghoos welghtos men elwaseel elgameela lefahm tanawo3 mohaytena we hecheyet'ha. Bema en elkol beye7tag menasba matet'3arar fel 3omr, wesowar ray2a we a7'bar madh'hala, fa 7na mosh dayman ben7'tem bekeefya 7efz elsha3'ab elmorjana wel an6ema elbe2eya ele mafeha.\n\nHena ba3d elnasayeh 3an ma momken",
+      "reference": "الغوص والغطس من الوسائل القيمة لفهم تنوع محيطاتنا وهشاشتها. بينما يحتاج الجميع إلى مناسبة لا تتكرر في العمر، وصور رائعة وأحداث مذهلة، فإننا لا نهتم دائمًا بكيفية الحفاظ على الشعاب المرجانية والأنظمة البيئية التي يجب أن نراها بأنفسنا.\n\nهنا بعض النصائح حول ما يمكنك القيام به للمساعدة في حماية شعابنا ا",
+      "prediction": "المنارية الميرية الميرية المي المرارية الميرية الميرية المي\n\nالمالية الميال الميال الميال الميال الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار\n\nالمنارية المنارية المنارية المناري"
+    },
+    {
+      "ID": "502812",
+      "mode": "mixed",
+      "edits": 3531,
+      "ref_chars": 5318,
+      "row_cer": 0.664,
+      "source": "dalel mo3allem makhtabar bahr elnogom!\nelmoqatafat eltalyet men dalel mo3allem makhtabar bahr elnogom heya moqadema akbar w akter tafseela lesaaat men elmofta7a welta3alem weleste7'raar elly bet7asal mesh bas fel dalel elmo3allem elshamel elly men 34 saf7a welly hateb2a metwasa 3ala kol qayed magmo3",
+      "reference": "دليل معلم مختبر بحر النجوم!\nالمقتطفات التالية من دليل معلم مختبر بحر النجوم هي مقدمة أكبر وأكثر تفصيلاً لساعات من المتعة والتعلم والاستكشاف التي تحدث ليس فقط في دليل المعلم الشامل المكون من 34 صفحة والذي سيتم إرساله إلى كل قائد مجموعة، ولكن أيضًا على متن السفينة خلال تجربة مختبر بحر النجوم بأكملها! ",
+      "prediction": "المالية المنارية المنارة المنارة المنار\nالمالية المنارية المنارية المنارية المنارية المنارية المنارة المنارة المنار المالية المنارية الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الم المالية الميال الميال الميال الميال الميال الميال ا"
+    },
+    {
+      "ID": "252448",
+      "mode": "franco",
+      "edits": 3453,
+      "ref_chars": 3713,
+      "row_cer": 0.93,
+      "source": "mosharaka el osra fee el ta3leem\nmen maqal le wazara el ta3leem el amrekeia, fee magala North Dakota Pathways, shta2 1999-2000\n3endama yosharek el aba2 w el osar shakhsian fe el ta3leem, fa2n atfalhom y7a22elon adaa2 a7san fee el madrasa w ynaje7on aktar fe el 7ayah.\nyabdo el amr mon6e9a, allysa ked",
+      "reference": "مشاركة الأسرة في التعليم\nمن مقال لوزارة التعليم الأمريكية، في مجلة North Dakota Pathways، شتاء 1999-2000\nعندما يشارك الآباء والأسر شخصياً في التعليم، فإن أطفالهم يحققون أداءً أفضل في المدرسة وينجحون أكثر في الحياة.\nيبدو الأمر منطقياً، أليس كذلك؟\nومع ذلك، فإن مشاركة الآباء هي أحد أكثر الجوانب التي يت",
+      "prediction": "المرارية الميرية الميرية المي\n- المنار المرارة المنارة المنارة المن\nالمرارية الميرية الميرية المي\nالمنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية ال\nالمرارية الميرية الميرية المي المرارية الميرية الميرية المي المرارية الميرية الميرية المي المنارية المنارة المنارة المنار\nالمرا"
+    },
+    {
+      "ID": "351557",
+      "mode": "franco",
+      "edits": 3375,
+      "ref_chars": 3227,
+      "row_cer": 1.0459,
+      "source": "Fe msl elyoum da mn sana 1944, el2et2at elamrekeya ashtrkt fe tadreebat 3la ghzo Normandy fe youm elnasr. Kan tadreeb Tiger da 3ibara 3n mo7akaha lkol 7aga hat7sal fe enzal Utah Beach. L2sf, eltadreeb entaha bkartha wmasaya.\n\nTadreeb Tiger kan zy elbrofa elnehaya le youm elnasr! Kol 7aga kant elmafr",
+      "reference": "في مثل هذا اليوم من سنة 1944، اشتركت القوات الأمريكية في تدريبات على غزو نورماندي في يوم النصر. كان تمرين تايجر ده عبارة عن محاكاة لكل حاجة هتحصل في إنزال يوتا بيتش. للأسف، التمرين انتهى بكارثة ومأساة.\nتدريب تايجر كان زي البروفة النهائية ليوم النصر! كل حاجة كانت المفروض تبقى حقيقية قد الإمكان. تم اس",
+      "prediction": "المرارية الميرية الميرية المي\n\nالمناري الميرية الميرية الميرية المرارية الميرية الميرية المي المرارية الميرية الميرية المي المالية المنارية الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال الميال  المرا"
+    },
+    {
+      "ID": "439632",
+      "mode": "franco",
+      "edits": 3231,
+      "ref_chars": 2494,
+      "row_cer": 1.2955,
+      "source": "El mawadef: PS (poly styrene)\n7atta el poly styrene howa polymer vinyl 7arary.\nfee el 7ala dee, badalan men el hydrogen el ma3tad fe monomer el ethylene, 3andena 7al2a benzene.\nbyekhaod el monomer esm el styrene w fe el sora el gayya nshof shaklo.\nEnno a7ad aktar el polymers estekhlaas 3ala n6a2 was",
+      "reference": "المواد: PS (بولي ستايرين)\nحتى البولي ستايرين هو بوليمر فينيل حراري.\nفي هذه الحالة، بدلاً من الهيدروجين المعتاد في مونومر الإيثيلين، لدينا حلقة بنزين.\nيأخذ المونومر اسم الستايرين وفي الصورة التالية نرى شكله.\nإنه أحد أكثر البوليمرات استخدامًا على نطاق واسع، يليه البولي إيثيلين فقط. معظم هياكل الأجهزة ",
+      "prediction": "المنارية المنارية المنارية المنارية المنارية المنارية المنارية الم\nالمنارية الميرية الميرية المي\nالمناري المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية\nالمناري الميرية المنارية"
+    },
+    {
+      "ID": "368514",
+      "mode": "franco",
+      "edits": 3185,
+      "ref_chars": 3803,
+      "row_cer": 0.8375,
+      "source": "3alem sawareekh astraali bani nodh'am awly le m7'r'k aioni momken fe yom mn al ayam yghazi re7la 3awda ela al mareekh b2est5dam khorda fada2eya ma3ad tadoor'ha kow'ood.\n5areeg al doctoora7a 7adithan baadi nyooman sana3 3anaween al akhbar al sana ally fatet lamma m7'r'k al aion beta3'o 7atam raqm nas",
+      "reference": "عالم صواريخ أسترالي بنى نموذج أولي لمحرك أيوني ممكن في يوم من الأيام يغذي رحلة عودة إلى المريخ باستخدام خردة فضائية معاد تدويرها كوقود.\nخريج الدكتوراه حديثًا بادي نيومان صنع عناوين الأخبار السنة اللي فاتت لما محرك الأيون بتاعه حطم رقم ناسا القياسي في كفاءة الوقود، وآخر حاجة الأسبوع اللي فات، وقع صفق",
+      "prediction": "المرارية الميرية الميرية المي\nالمرارية الميرية الميرية المي المرارية الميرية الميرية المي\nالمالية المنارية الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار الميار المي"
+    },
+    {
+      "ID": "268553",
+      "mode": "franco",
+      "edits": 3183,
+      "ref_chars": 4589,
+      "row_cer": 0.6936,
+      "source": "Fe 7'yat me7'at mn el-ekhtelaafat fe ta3reefat kol msTla7 (3la sbeel el-meTHal, el-ghabaat, el-tshgeer, e3aada el-tshgeer, we ezaala el-ghabaat - 2onzor Lound, 1999, 2000) we elly leha 3laqa be tanfeeth el-maada 3.3 mn Brotokol Kyoto (2onzor el-2aqsaam 2.2.2 we 2.2.3 llnqaashaat 3n el-5yaarat). Dera",
+      "reference": "فيه مئات من الاختلافات في تعريفات كل مصطلح (على سبيل المثال، الغابات، التشجير، إعادة التشجير، وإزالة الغابات - انظر لوند، 1999، 2000) والتي لها علاقة بتنفيذ المادة 3.3 من بروتوكول كيوتو (انظر الأقسام 2.2.2 و2.2.3 للمناقشات حول الخيارات). دراسة آثار كل اختلاف لن تكون مفيدة؛ النتيجة ستكون مزيد من الار",
+      "prediction": "المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية الم"
+    },
+    {
+      "ID": "60197",
+      "mode": "franco",
+      "edits": 3078,
+      "ref_chars": 3377,
+      "row_cer": 0.9115,
+      "source": "\"2alb el3a2el yektseb elma3refa, we wazn el7akeem tb7'os 3an elma3refa.\"\n\"kol wa7ed 3ando 3a2l saleem 3ayez yt3allem.\"\nla7ez ezay elnaskha elmo3asra men elenglezeeya bt3'abt 3an elma3na el7arfy lelnaskha elkyaseya men elenglezeeya btar2a btfd'3 eltwazey elsh3'ry lelnaskha elkyaseya, laken btwasel el",
+      "reference": "\"قلب العاقل يكتسب المعرفة، وأذن الحكيم تبحث عن المعرفة.\"\n\"كل واحد عنده عقل سليم عايز يتعلم.\"\nلاحظ ازاي النسخة المعاصرة من الانجليزية بتبعد عن المعنى الحرفي للنسخة القياسية من الانجليزية بطريقة بتفقد التوازي الشعري للنسخة القياسية، لكن بتوصل المعنى بشكل واضح جداً لدرجة ان أي حد يعرف يقرا يقدر يفهمه ت",
+      "prediction": "المنارية المنارية المنارية المنارية المنارية المنارية المنارة المنارة المنار\nالمنارية المنارية المنارية المنارة المنارة المنار\nالمنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية المنارية ال"
+    }
+  ]
+}

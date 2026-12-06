@@ -1,0 +1,491 @@
+{
+  "experiment_id": "audit_char_transformer",
+  "model_name": "Character-Level Transformer (Pre-Norm SwiGLU RoPE + CTC)",
+  "arch": "char_transformer",
+  "arch_version": "2.0",
+  "execution_mode": "alignment_pilot",
+  "dataset_fingerprint": "132f6153b3d3f85d82177a5c27743a9de6abc7fb98ab9ca4e89642c6503f64ad",
+  "split_fingerprint": "66a302dd7807013c86b5e01f2c767e8febf57672a17ebbfd3937e12c87705276",
+  "data_variant": "gold_silver",
+  "augmentation_enabled": false,
+  "checkpoint_averaging_used": false,
+  "decoding_config": {
+    "strategy": "ctc_greedy",
+    "beam_size": 1,
+    "length_penalty": 0.0,
+    "phonetic_rerank_weight": 0.0
+  },
+  "decoding_trials": [
+    {
+      "beam_size": 1,
+      "length_penalty": 0.6,
+      "phonetic_rerank_weight": 0.0,
+      "val_cer": 0.27222350949813257,
+      "val_wer": 0.578920356459665,
+      "seconds": 29.0
+    },
+    {
+      "strategy": "ctc_greedy",
+      "beam_size": 1,
+      "length_penalty": 0.0,
+      "phonetic_rerank_weight": 0.0,
+      "val_cer": 0.23084566172745447,
+      "val_wer": 0.5813698502309522,
+      "seconds": 0.74
+    }
+  ],
+  "validation": {
+    "rows": 120,
+    "char_edits": 58780,
+    "ref_chars": 254629,
+    "word_edits": 24921,
+    "ref_words": 42866,
+    "exact_matches": 0,
+    "CER": 0.23084566172745447,
+    "WER": 0.5813698502309522,
+    "exact_match": 0.0,
+    "insertions": 7084,
+    "deletions": 27115,
+    "substitutions": 24581,
+    "insertion_rate": 0.027820868793421015,
+    "deletion_rate": 0.10648826331643292,
+    "substitution_rate": 0.09653652961760051
+  },
+  "evaluation_protocol": "raw_unicode_corpus_cer_total_edits_div_total_ref_chars",
+  "validation_panel_sha256": "a018c46860f8a3e3126a973b87ff8c292df91e7cbb0a2e532632648d867039dd",
+  "full_validation_panel": true,
+  "validation_slices": {
+    "contains_digraphs": {
+      "rows": 116,
+      "char_edits": 51143,
+      "ref_chars": 244418,
+      "word_edits": 23366,
+      "ref_words": 41294,
+      "exact_matches": 0,
+      "CER": 0.2092440000327308,
+      "WER": 0.5658449169370853,
+      "exact_match": 0.0
+    },
+    "contains_franco_digits": {
+      "rows": 118,
+      "char_edits": 57918,
+      "ref_chars": 253386,
+      "word_edits": 24733,
+      "ref_words": 42669,
+      "exact_matches": 0,
+      "CER": 0.22857616442897397,
+      "WER": 0.5796479880006562,
+      "exact_match": 0.0
+    },
+    "length_long": {
+      "rows": 119,
+      "char_edits": 58777,
+      "ref_chars": 254608,
+      "word_edits": 24919,
+      "ref_words": 42862,
+      "exact_matches": 0,
+      "CER": 0.23085291899704644,
+      "WER": 0.5813774438896925,
+      "exact_match": 0.0
+    },
+    "length_short": {
+      "rows": 1,
+      "char_edits": 3,
+      "ref_chars": 21,
+      "word_edits": 2,
+      "ref_words": 4,
+      "exact_matches": 0,
+      "CER": 0.14285714285714285,
+      "WER": 0.5,
+      "exact_match": 0.0
+    },
+    "mode_franco": {
+      "rows": 89,
+      "char_edits": 35010,
+      "ref_chars": 175639,
+      "word_edits": 16473,
+      "ref_words": 29701,
+      "exact_matches": 0,
+      "CER": 0.19932930613360358,
+      "WER": 0.5546277903100906,
+      "exact_match": 0.0
+    },
+    "mode_mixed": {
+      "rows": 28,
+      "char_edits": 19132,
+      "ref_chars": 72739,
+      "word_edits": 7471,
+      "ref_words": 12184,
+      "exact_matches": 0,
+      "CER": 0.26302258760774827,
+      "WER": 0.6131812212738017,
+      "exact_match": 0.0
+    },
+    "mode_unknown": {
+      "rows": 3,
+      "char_edits": 4638,
+      "ref_chars": 6251,
+      "word_edits": 977,
+      "ref_words": 981,
+      "exact_matches": 0,
+      "CER": 0.741961286194209,
+      "WER": 0.9959225280326198,
+      "exact_match": 0.0
+    },
+    "ref_quality_gold": {
+      "rows": 106,
+      "char_edits": 35641,
+      "ref_chars": 207514,
+      "word_edits": 18566,
+      "ref_words": 35228,
+      "exact_matches": 0,
+      "CER": 0.1717522673169039,
+      "WER": 0.5270239582150562,
+      "exact_match": 0.0
+    },
+    "ref_quality_noisy_or_hard": {
+      "rows": 4,
+      "char_edits": 7637,
+      "ref_chars": 10211,
+      "word_edits": 1555,
+      "ref_words": 1572,
+      "exact_matches": 0,
+      "CER": 0.7479189109783567,
+      "WER": 0.9891857506361323,
+      "exact_match": 0.0
+    },
+    "ref_quality_silver": {
+      "rows": 10,
+      "char_edits": 15502,
+      "ref_chars": 36904,
+      "word_edits": 4800,
+      "ref_words": 6066,
+      "exact_matches": 0,
+      "CER": 0.4200628658140039,
+      "WER": 0.7912957467853611,
+      "exact_match": 0.0
+    }
+  },
+  "validation_word_slices": {
+    "ambiguous_phonetic_words": {
+      "tokens": 33704,
+      "edits": 30553,
+      "chars": 165101,
+      "CER": 0.1850564200095699,
+      "exact_word_accuracy": 0.4848979349632091
+    },
+    "digraph_words": {
+      "tokens": 4915,
+      "edits": 5770,
+      "chars": 26784,
+      "CER": 0.21542712066905614,
+      "exact_word_accuracy": 0.3997965412004069
+    },
+    "english_loanwords": {
+      "tokens": 39,
+      "edits": 89,
+      "chars": 205,
+      "CER": 0.43414634146341463,
+      "exact_word_accuracy": 0.1282051282051282
+    },
+    "franco_digit_words": {
+      "tokens": 12208,
+      "edits": 13138,
+      "chars": 64130,
+      "CER": 0.20486511772961172,
+      "exact_word_accuracy": 0.4144003931847969
+    },
+    "frequent_words": {
+      "tokens": 19589,
+      "edits": 10840,
+      "chars": 77314,
+      "CER": 0.14020746565951833,
+      "exact_word_accuracy": 0.6516412272193578
+    },
+    "rare_words_1_3": {
+      "tokens": 5016,
+      "edits": 5240,
+      "chars": 27816,
+      "CER": 0.18838078803566294,
+      "exact_word_accuracy": 0.3530701754385965
+    },
+    "unseen_words": {
+      "tokens": 10216,
+      "edits": 14806,
+      "chars": 63084,
+      "CER": 0.2347029357681821,
+      "exact_word_accuracy": 0.26859827721221613
+    }
+  },
+  "core_probes": {
+    "metrics": {
+      "rows": 20,
+      "char_edits": 19,
+      "ref_chars": 200,
+      "word_edits": 16,
+      "ref_words": 40,
+      "exact_matches": 9,
+      "CER": 0.095,
+      "WER": 0.4,
+      "exact_match": 0.45,
+      "insertions": 5,
+      "deletions": 11,
+      "substitutions": 3,
+      "insertion_rate": 0.025,
+      "deletion_rate": 0.055,
+      "substitution_rate": 0.015
+    },
+    "examples": [
+      {
+        "ID": "p0",
+        "mode": "franco",
+        "source": "ana 3ayz aroo7 el gam3a",
+        "reference": "أنا عايز أروح الجامعة",
+        "prediction": "أنا عايز أروح الجمعة"
+      },
+      {
+        "ID": "p1",
+        "mode": "franco",
+        "source": "enta 3amel eh?",
+        "reference": "أنت عامل إيه؟",
+        "prediction": "انتا عمل إه؟"
+      },
+      {
+        "ID": "p2",
+        "mode": "franco",
+        "source": "ana mesh fahm el mawdoo3",
+        "reference": "أنا مش فاهم الموضوع",
+        "prediction": "أنا مش فهم الموضوع"
+      },
+      {
+        "ID": "p3",
+        "mode": "franco",
+        "source": "momken tesa3edny?",
+        "reference": "ممكن تساعدني؟",
+        "prediction": "ممكن تساعدني؟"
+      },
+      {
+        "ID": "p4",
+        "mode": "franco",
+        "source": "ana",
+        "reference": "أنا",
+        "prediction": "أنا"
+      },
+      {
+        "ID": "p5",
+        "mode": "franco",
+        "source": "3ayez",
+        "reference": "عايز",
+        "prediction": "عايز"
+      },
+      {
+        "ID": "p6",
+        "mode": "franco",
+        "source": "7abibi",
+        "reference": "حبيبي",
+        "prediction": "حبيبي"
+      },
+      {
+        "ID": "p7",
+        "mode": "franco",
+        "source": "5alas",
+        "reference": "خلاص",
+        "prediction": "خلاص"
+      },
+      {
+        "ID": "p8",
+        "mode": "franco",
+        "source": "mesh 3aref",
+        "reference": "مش عارف",
+        "prediction": "مش عاريف"
+      },
+      {
+        "ID": "p9",
+        "mode": "franco",
+        "source": "ba7ebak",
+        "reference": "بحبك",
+        "prediction": "بحبك"
+      },
+      {
+        "ID": "p10",
+        "mode": "franco",
+        "source": "2alby",
+        "reference": "قلبي",
+        "prediction": "قلبي"
+      },
+      {
+        "ID": "p11",
+        "mode": "en",
+        "source": "computer",
+        "reference": "كمبيوتر",
+        "prediction": "كومبوتر"
+      },
+      {
+        "ID": "p12",
+        "mode": "en",
+        "source": "meeting",
+        "reference": "ميتينج",
+        "prediction": "متينج"
+      },
+      {
+        "ID": "p13",
+        "mode": "en",
+        "source": "good morning",
+        "reference": "جود مورنينج",
+        "prediction": "جود مرنينج"
+      },
+      {
+        "ID": "p14",
+        "mode": "mixed",
+        "source": "ana 3andy meeting",
+        "reference": "أنا عندي ميتينج",
+        "prediction": "أنا عندي ميتينج"
+      },
+      {
+        "ID": "p15",
+        "mode": "mixed",
+        "source": "el project sa3b",
+        "reference": "البروجيكت صعب",
+        "prediction": "البروجكت سعب"
+      },
+      {
+        "ID": "p16",
+        "mode": "mixed",
+        "source": "el meeting bokra",
+        "reference": "الميتينج بكرة",
+        "prediction": "الميتينج بكرة"
+      },
+      {
+        "ID": "p17",
+        "mode": "mixed",
+        "source": "hat el book",
+        "reference": "هات البوك",
+        "prediction": "هت البوك"
+      },
+      {
+        "ID": "p18",
+        "mode": "mixed",
+        "source": "eb3at el file bokra",
+        "reference": "ابعت الفايل بكرة",
+        "prediction": "ابعات الفيل كرة"
+      },
+      {
+        "ID": "p19",
+        "mode": "mixed",
+        "source": "share el post da",
+        "reference": "شير البوست ده",
+        "prediction": "شاري البوست ده"
+      }
+    ]
+  },
+  "english_loanword_probes": {
+    "metrics": {
+      "rows": 11,
+      "char_edits": 42,
+      "ref_chars": 202,
+      "word_edits": 27,
+      "ref_words": 37,
+      "exact_matches": 1,
+      "CER": 0.2079207920792079,
+      "WER": 0.7297297297297297,
+      "exact_match": 0.09090909090909091,
+      "insertions": 12,
+      "deletions": 14,
+      "substitutions": 16,
+      "insertion_rate": 0.0594059405940594,
+      "deletion_rate": 0.06930693069306931,
+      "substitution_rate": 0.07920792079207921
+    },
+    "examples": [
+      {
+        "ID": "e0",
+        "mode": "en",
+        "source": "eat vegetables and sleep well.",
+        "reference": "إيت فيجتابلز أند سليب ويل.",
+        "prediction": "ات فيجتبلس أند سليب والل."
+      },
+      {
+        "ID": "e1",
+        "mode": "en",
+        "source": "the effects of the industrial revolution were everywhere.",
+        "reference": "ذي إفكتس أوف ذي إندستريال ريفولوشن وير إفري وير.",
+        "prediction": "ثي إفكتس أف ث يندوستريال ريفولوتيون وري إفيريوهري."
+      },
+      {
+        "ID": "e2",
+        "mode": "en",
+        "source": "code computer",
+        "reference": "كود كمبيوتر",
+        "prediction": "كودي كمبوتر"
+      },
+      {
+        "ID": "e3",
+        "mode": "en",
+        "source": "share this post",
+        "reference": "شير ذيس بوست",
+        "prediction": "شاري ثيس بوست"
+      },
+      {
+        "ID": "e4",
+        "mode": "en",
+        "source": "afro-latin project",
+        "reference": "أفرو لاتين بروجيكت",
+        "prediction": "أفروالاتين بروجكت"
+      },
+      {
+        "ID": "e5",
+        "mode": "en",
+        "source": "share your opinion on",
+        "reference": "شير يور أوبينيون أون",
+        "prediction": "شاري يور أبينيون أن"
+      },
+      {
+        "ID": "e6",
+        "mode": "en",
+        "source": "internet of things",
+        "reference": "إنترنت أوف ثينجز",
+        "prediction": "إنترنت أف ثينجس"
+      },
+      {
+        "ID": "e7",
+        "mode": "en",
+        "source": "online video",
+        "reference": "أونلاين فيديو",
+        "prediction": "أنليني فيديو"
+      },
+      {
+        "ID": "e8",
+        "mode": "en",
+        "source": "thank you",
+        "reference": "ثانك يو",
+        "prediction": "ثانك يو"
+      },
+      {
+        "ID": "e9",
+        "mode": "en",
+        "source": "software engineering",
+        "reference": "سوفتوير إنجينيرينج",
+        "prediction": "سوفتواري إنجينيرينج"
+      },
+      {
+        "ID": "e10",
+        "mode": "en",
+        "source": "machine learning",
+        "reference": "ماشين ليرنينج",
+        "prediction": "مشيني لرنينج"
+      }
+    ]
+  },
+  "test": null,
+  "parameters": {
+    "total_params": 215131,
+    "trainable_params": 215131
+  },
+  "training_rows": 10000,
+  "epochs_completed": 6,
+  "training_time_seconds": 186.2,
+  "val_inference_seconds": 0.736,
+  "inference_docs_per_second": 163.07,
+  "inference_chars_per_second": 346028.1,
+  "peak_gpu_memory_mb": 227.49
+}

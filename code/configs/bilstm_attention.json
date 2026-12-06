@@ -1,5 +1,5 @@
 {
-  "experiment_id": "01_bilstm_attention",
+  "experiment_id": "02_bilstm_attention",
   "model_name": "BiLSTM + Attention (Character Seq2Seq Baseline)",
   "arch_version": "2.0",
   "data": {
@@ -45,23 +45,65 @@
   },
   "modes": {
     "smoke": {
-      "data": {"max_rows": 512},
-      "model": {"emb_dim": 64, "hidden_dim": 128, "enc_layers": 1, "dec_layers": 1},
-      "training": {"epochs": 2, "max_batch_size": 32, "max_tokens": 2048, "grad_accum": 1, "eval_max_rows": 16, "final_beam_size": 2}
+      "data": {
+        "max_rows": 512
+      },
+      "model": {
+        "emb_dim": 64,
+        "hidden_dim": 128,
+        "enc_layers": 1,
+        "dec_layers": 1
+      },
+      "training": {
+        "epochs": 2,
+        "max_batch_size": 32,
+        "max_tokens": 2048,
+        "grad_accum": 1,
+        "eval_max_rows": 16,
+        "final_beam_size": 2
+      }
     },
     "fast": {
-      "data": {"max_rows": 50000},
-      "model": {"emb_dim": 192, "hidden_dim": 384, "enc_layers": 2, "dec_layers": 2},
-      "training": {"epochs": 6, "max_batch_size": 64, "max_tokens": 6144, "grad_accum": 2}
+      "data": {
+        "max_rows": 50000
+      },
+      "model": {
+        "emb_dim": 192,
+        "hidden_dim": 384,
+        "enc_layers": 2,
+        "dec_layers": 2
+      },
+      "training": {
+        "epochs": 6,
+        "max_batch_size": 64,
+        "max_tokens": 6144,
+        "grad_accum": 2
+      }
     },
     "pilot": {
-      "data": {"max_rows": 150000},
-      "training": {"epochs": 8}
+      "data": {
+        "max_rows": 24000
+      },
+      "training": {
+        "epochs": 4,
+        "patience": 2,
+        "checkpoint_every_steps": 100
+      }
     },
     "recommended": {},
     "max_perf": {
-      "model": {"emb_dim": 320, "hidden_dim": 640, "enc_layers": 3, "dec_layers": 2, "dropout": 0.2},
-      "training": {"epochs": 16, "max_tokens": 10240, "ema_decay": 0.995}
+      "model": {
+        "emb_dim": 320,
+        "hidden_dim": 640,
+        "enc_layers": 3,
+        "dec_layers": 2,
+        "dropout": 0.2
+      },
+      "training": {
+        "epochs": 16,
+        "max_tokens": 10240,
+        "ema_decay": 0.995
+      }
     }
   }
 }

@@ -1,0 +1,855 @@
+{
+  "created_utc": "2026-12-05T14:55:56.115728+00:00",
+  "elapsed_seconds": 448.26,
+  "raw_corpus_audit": {
+    "total_raw_documents": 542947,
+    "train_raw_documents": 542707,
+    "empty_source": 11,
+    "empty_target": 1,
+    "replacement_char_docs": 47,
+    "arabic_in_source_docs": 89115,
+    "unique_train_sources": 542682,
+    "exact_duplicate_train_docs": 14,
+    "source_length_quantiles": {
+      "0.0": 0.0,
+      "0.1": 952.0,
+      "0.25": 1397.0,
+      "0.5": 1993.0,
+      "0.75": 3110.0,
+      "0.9": 4332.0,
+      "0.99": 5015.0,
+      "1.0": 6805.0
+    },
+    "target_length_quantiles": {
+      "0.0": 0.0,
+      "0.1": 800.0,
+      "0.25": 1169.0,
+      "0.5": 1662.0,
+      "0.75": 2595.0,
+      "0.9": 3799.0,
+      "0.99": 5286.0,
+      "1.0": 6770.0
+    },
+    "target_source_ratio_quantiles": {
+      "0.0": 0.0,
+      "0.1": 0.7817,
+      "0.25": 0.7995,
+      "0.5": 0.826,
+      "0.75": 0.8784,
+      "0.9": 0.959,
+      "0.99": 1.2098,
+      "1.0": 97.2632
+    },
+    "sampled_source_char_types": 222,
+    "sampled_target_char_types": 222,
+    "sampled_source_word_types": 107453,
+    "sampled_target_word_types": 71457,
+    "sampled_franco_digits": {
+      "2": 32703,
+      "3": 48597,
+      "5": 6858,
+      "6": 3256,
+      "7": 26667,
+      "8": 874,
+      "9": 1840
+    },
+    "sampled_target_western_digits": 13766,
+    "sampled_target_arabic_indic_digits": 1319
+  },
+  "staging_counts": {
+    "unsampled_docs": 541827,
+    "heldout_docs_excluded": 240,
+    "train_docs_processed": 880,
+    "raw_segments_extracted": 15773,
+    "leakage_overlap_segments_excluded": 133,
+    "staged_segments": 15640
+  },
+  "exported_counts": {
+    "train_basic": 12863,
+    "train_gold": 5657,
+    "train": 12035,
+    "train_silver": 6378,
+    "train_bronze": 234,
+    "repaired_retained": 77,
+    "conflicts_resolved_by_consensus": 1
+  },
+  "tier_counts": {
+    "gold": 5657,
+    "rejected": 3371,
+    "silver": 6378,
+    "bronze": 234
+  },
+  "mode_counts_clean": {
+    "franco": 11869,
+    "mixed": 193,
+    "unknown": 202,
+    "en": 5
+  },
+  "rejection_reasons": {
+    "markup_garbled_or_spam": 1026,
+    "invalid_target_script": 672,
+    "arabic_contamination_in_source": 597,
+    "non_phonetic_skeleton": 203,
+    "over_max_length": 188,
+    "boundary_mismatch": 185,
+    "local_consecutive_mismatch": 168,
+    "numeric_mismatch": 130,
+    "invalid_source_script": 103,
+    "semantic_english_translation": 34,
+    "academic_citation": 32,
+    "exact_or_normalized_duplicate": 20,
+    "length_ratio_outlier": 9,
+    "low_phonetic_confidence": 2,
+    "conflicting_targets": 1,
+    "conflict_minority_rejected": 1
+  },
+  "score_deciles": {
+    "0.0-0.1": 2757,
+    "0.1-0.2": 13,
+    "0.2-0.3": 4,
+    "0.3-0.4": 27,
+    "0.4-0.5": 291,
+    "0.5-0.6": 269,
+    "0.6-0.7": 148,
+    "0.7-0.8": 925,
+    "0.8-0.9": 8405,
+    "0.9-1.0": 2801
+  },
+  "near_duplicate_stats": {
+    "consonant_family_groups_with_variants": 14,
+    "spelling_variant_rows_retained": 14,
+    "conflicting_source_keys_detected": 2,
+    "conflicts_resolved_by_consensus": 1
+  },
+  "oof_verifier_seed_docs": [
+    474,
+    433,
+    461
+  ],
+  "statistical_phonetics_summary": {
+    "trained_pairs": 684,
+    "unigram_units": 52,
+    "context_trigram_keys": 1209,
+    "word_prior_entries": 178
+  },
+  "signal_means_by_mode": {
+    "franco": {
+      "skeleton_sim": 0.9361,
+      "rule_score": 0.9282,
+      "coverage": 0.9841,
+      "reverse_sim": 0.6495,
+      "oof_score": 0.777,
+      "ngram_support": 0.8293
+    },
+    "mixed": {
+      "skeleton_sim": 0.9338,
+      "rule_score": 0.9265,
+      "coverage": 0.9818,
+      "reverse_sim": 0.6312,
+      "oof_score": 0.7567,
+      "ngram_support": 0.8285
+    },
+    "unknown": {
+      "skeleton_sim": 0.948,
+      "rule_score": 0.9341,
+      "coverage": 0.9917,
+      "reverse_sim": 0.6442,
+      "oof_score": 0.7277,
+      "ngram_support": 0.756
+    },
+    "en": {
+      "skeleton_sim": 0.9435,
+      "rule_score": 0.8963,
+      "coverage": 1.0,
+      "reverse_sim": 0.5052,
+      "oof_score": 0.6464,
+      "ngram_support": 0.7035
+    }
+  },
+  "fold0_phonetic_emissions": {
+    "2": {
+      "ق": {
+        "count": 281,
+        "prob": 0.5794
+      },
+      "أ": {
+        "count": 58,
+        "prob": 0.1196
+      },
+      "ئ": {
+        "count": 41,
+        "prob": 0.0845
+      },
+      "ء": {
+        "count": 35,
+        "prob": 0.0722
+      },
+      "": {
+        "count": 24,
+        "prob": 0.0495
+      }
+    },
+    "3": {
+      "ع": {
+        "count": 650,
+        "prob": 0.9774
+      },
+      "عو": {
+        "count": 5,
+        "prob": 0.0075
+      },
+      "اع": {
+        "count": 2,
+        "prob": 0.003
+      },
+      "عا": {
+        "count": 2,
+        "prob": 0.003
+      },
+      "ا": {
+        "count": 1,
+        "prob": 0.0015
+      }
+    },
+    "3'": {
+      "ع": {
+        "count": 31,
+        "prob": 0.6458
+      },
+      "غ": {
+        "count": 11,
+        "prob": 0.2292
+      },
+      "عا": {
+        "count": 1,
+        "prob": 0.0208
+      },
+      "عاث": {
+        "count": 1,
+        "prob": 0.0208
+      },
+      "عم": {
+        "count": 1,
+        "prob": 0.0208
+      }
+    },
+    "5": {
+      "خ": {
+        "count": 81,
+        "prob": 0.9529
+      },
+      "": {
+        "count": 3,
+        "prob": 0.0353
+      },
+      "ش": {
+        "count": 1,
+        "prob": 0.0118
+      }
+    },
+    "6": {
+      "ط": {
+        "count": 18,
+        "prob": 1.0
+      }
+    },
+    "7": {
+      "ح": {
+        "count": 335,
+        "prob": 0.9571
+      },
+      "": {
+        "count": 4,
+        "prob": 0.0114
+      },
+      "حا": {
+        "count": 2,
+        "prob": 0.0057
+      },
+      "حي": {
+        "count": 1,
+        "prob": 0.0029
+      },
+      "ق": {
+        "count": 1,
+        "prob": 0.0029
+      }
+    },
+    "7'": {
+      "ح": {
+        "count": 22,
+        "prob": 0.8148
+      },
+      "": {
+        "count": 2,
+        "prob": 0.0741
+      },
+      "خ": {
+        "count": 1,
+        "prob": 0.037
+      },
+      "ق": {
+        "count": 1,
+        "prob": 0.037
+      },
+      "ا": {
+        "count": 1,
+        "prob": 0.037
+      }
+    },
+    "9": {
+      "ق": {
+        "count": 3,
+        "prob": 1.0
+      }
+    },
+    "sh": {
+      "ش": {
+        "count": 292,
+        "prob": 0.9832
+      },
+      "ع": {
+        "count": 1,
+        "prob": 0.0034
+      },
+      "شو": {
+        "count": 1,
+        "prob": 0.0034
+      },
+      "شا": {
+        "count": 1,
+        "prob": 0.0034
+      },
+      "": {
+        "count": 1,
+        "prob": 0.0034
+      }
+    },
+    "kh": {
+      "خ": {
+        "count": 102,
+        "prob": 0.9903
+      },
+      "ك": {
+        "count": 1,
+        "prob": 0.0097
+      }
+    },
+    "gh": {
+      "غ": {
+        "count": 49,
+        "prob": 0.875
+      },
+      "ق": {
+        "count": 3,
+        "prob": 0.0536
+      },
+      "ج": {
+        "count": 2,
+        "prob": 0.0357
+      },
+      "غو": {
+        "count": 1,
+        "prob": 0.0179
+      },
+      "غا": {
+        "count": 1,
+        "prob": 0.0179
+      }
+    },
+    "ee": {
+      "ي": {
+        "count": 281,
+        "prob": 0.9336
+      },
+      "": {
+        "count": 19,
+        "prob": 0.0631
+      },
+      "يي": {
+        "count": 1,
+        "prob": 0.0033
+      }
+    },
+    "oo": {
+      "و": {
+        "count": 106,
+        "prob": 0.8908
+      },
+      "وا": {
+        "count": 7,
+        "prob": 0.0588
+      },
+      "": {
+        "count": 5,
+        "prob": 0.042
+      },
+      "وع": {
+        "count": 1,
+        "prob": 0.0084
+      }
+    }
+  },
+  "examples_before_after": [
+    {
+      "ID": "1048",
+      "tier": "gold",
+      "raw_source": "el7ad eladna lenesba eltdweer lel7al mthaly",
+      "clean_source": "el7ad eladna lenesba eltdweer lel7al mthaly",
+      "raw_target": "الحد الأدنى لنسبة التدوير لِحل مثالي",
+      "clean_target": "الحد الأدنى لنسبة التدوير لحل مثالي",
+      "score": 0.91071,
+      "is_repaired": false,
+      "changes": "strip_sporadic_harakaat"
+    },
+    {
+      "ID": "2274",
+      "tier": "silver",
+      "raw_source": "Ana ka ahlawy, tab3an motaba3 kways lel matshat w b7eb atabe3 akhbar elnady. El Ahly by2adem adaa7 helw el fatra de w bentmanna yekmelo keda w yeksbo el dawry. Bas tab3an sa7et el ",
+      "clean_source": "Ana ka ahlawy, tab3an motaba3 kways lel matshat w b7eb atabe3 akhbar elnady. El Ahly by2adem adaa7 helw el fatra de w bentmanna yekmelo keda w yeksbo el dawry. Bas tab3an sa7et el ",
+      "raw_target": "أنا كأهلاوي، طبعًا متابع كويس للماتشات وبحب أتابع أخبار النادي. الأهلي بيقدم أداء حلو الفترة دي وبنتمنى يكملوا كدة ويكسبوا الدوري. بس طبعًا صحة اللاعبين أهم، وإن شاء الله حمدي فتحي",
+      "clean_target": "أنا كأهلاوي، طبعاً متابع كويس للماتشات وبحب أتابع أخبار النادي. الأهلي بيقدم أداء حلو الفترة دي وبنتمنى يكملوا كدة ويكسبوا الدوري. بس طبعاً صحة اللاعبين أهم، وإن شاء الله حمدي فتحي",
+      "score": 0.87066,
+      "is_repaired": false,
+      "changes": "tanween_order"
+    },
+    {
+      "ID": "2274",
+      "tier": "gold",
+      "raw_source": "Ana b7eb atabe3 akhbar el kora bas mesh b5rog 3an 7odoood el2adab aw el akhla2 fe tshge3y. B7trem kol el andeyat w el mont5abat w b7eb el ro7 el ryaadeya. El kora 7aga 7elwa w betr",
+      "clean_source": "Ana b7eb atabe3 akhbar el kora bas mesh b5rog 3an 7odood el2adab aw el akhla2 fe tshge3y. B7trem kol el andeyat w el mont5abat w b7eb el ro7 el ryaadeya. El kora 7aga 7elwa w betra",
+      "raw_target": "أنا بحب أتابع أخبار الكورة بس مش بخرج عن حدود الأدب أو الأخلاق في تشجيعي. بحترم كل الأندية والمنتخبات وبحب الروح الرياضية. الكورة حاجة حلوة وبتربينا على المنافسة الشريفة، ودي قيم م",
+      "clean_target": "أنا بحب أتابع أخبار الكورة بس مش بخرج عن حدود الأدب أو الأخلاق في تشجيعي. بحترم كل الأندية والمنتخبات وبحب الروح الرياضية. الكورة حاجة حلوة وبتربينا على المنافسة الشريفة، ودي قيم م",
+      "score": 0.88505,
+      "is_repaired": false,
+      "changes": "cap_char_repeats"
+    },
+    {
+      "ID": "2274",
+      "tier": "gold",
+      "raw_source": "W bekeda akon 7akytlakom 3an el 5abar elly sam3toh elnaharda, w en sha2 allah el Ahly yeksab el Gouna fel match el gay. Welly 3ando ay akhbar tanya 3an el kora aw ay mawdoo3 tany, ",
+      "clean_source": "W bekeda akon 7akytlakom 3an el 5abar elly sam3toh elnaharda, w en sha2 allah el Ahly yeksab el Gouna fel match el gay. Welly 3ando ay akhbar tanya 3an el kora aw ay mawdoo3 tany, ",
+      "raw_target": "وبكدة أكون حكيتلكم عن الخبر اللي سمعته النهاردة، وإن شاء الله الأهلي يكسب الجونة في الماتش الجاي. واللي عنده أي أخبار تانية عن الكورة أو أي موضوع تاني، ياريت يشاركنا علشان نتناقش و",
+      "clean_target": "وبكدة أكون حكيتلكم عن الخبر اللي سمعته النهاردة، وإن شاء الله الأهلي يكسب الجونة في الماتش الجاي. واللي عنده أي أخبار تانية عن الكورة أو أي موضوع تاني، ياريت يشاركنا علشان نتناقش و",
+      "score": 0.88457,
+      "is_repaired": false,
+      "changes": "tanween_order"
+    },
+    {
+      "ID": "3261",
+      "tier": "gold",
+      "raw_source": "Bsr7a, ana kant sa3eed gedan bel 7afla de, l2nha betkrem wa7ed mn a3zam 3olamaa el athaar fe masr, w betwad7 2ad eh atharna el masrya leha 2a2ma kbeera w betgazeb ehtemam el 3alam ",
+      "clean_source": "Bsr7a, ana kant sa3eed gedan bel 7afla de, l2nha betkrem wa7ed mn a3zam 3olamaa el athaar fe masr, w betwad7 2ad eh atharna el masrya leha 2a2ma kbeera w betgazeb ehtemam el 3alam ",
+      "raw_target": "بصراحة، أنا كنت سعيد جداً بالحفلة دي، لأنها بتكرّم واحد من أعظم علماء الآثار في مصر، وبتوضح قد إيه آثارنا المصرية ليها قيمة كبيرة وبتجذب اهتمام العالم كله.",
+      "clean_target": "بصراحة، أنا كنت سعيد جداً بالحفلة دي، لأنها بتكرم واحد من أعظم علماء الآثار في مصر، وبتوضح قد إيه آثارنا المصرية ليها قيمة كبيرة وبتجذب اهتمام العالم كله.",
+      "score": 0.89311,
+      "is_repaired": false,
+      "changes": "strip_sporadic_harakaat"
+    },
+    {
+      "ID": "3900",
+      "tier": "gold",
+      "raw_source": "Google Earth kan mfeeed fe3lan fe 7agat zy morakaba tadmear ghaabat el amazon w tahdeed amaken el algam el ardya.",
+      "clean_source": "Google Earth kan mfeed fe3lan fe 7agat zy morakaba tadmear ghaabat el amazon w tahdeed amaken el algam el ardya.",
+      "raw_target": "جوجل إيرث كان مفيد فعلاً في حاجات زي مراقبة تدمير غابات الأمازون وتحديد أماكن الألغام الأرضية.",
+      "clean_target": "جوجل إيرث كان مفيد فعلاً في حاجات زي مراقبة تدمير غابات الأمازون وتحديد أماكن الألغام الأرضية.",
+      "score": 0.88245,
+      "is_repaired": false,
+      "changes": "cap_char_repeats"
+    },
+    {
+      "ID": "3900",
+      "tier": "silver",
+      "raw_source": "homa 3ayzeen fe el nehayya y7asebou egtemaly el 7asol lekol kot3 el arady di.",
+      "clean_source": "homa 3ayzeen fe el nehayya y7asebou egtemaly el 7asol lekol kot3 el arady di.",
+      "raw_target": "همّا عايزين في النهاية يحسبوا إجمالي المحصول لكل قطع الأراضي دي.",
+      "clean_target": "هما عايزين في النهاية يحسبوا إجمالي المحصول لكل قطع الأراضي دي.",
+      "score": 0.8469,
+      "is_repaired": false,
+      "changes": "strip_sporadic_harakaat"
+    },
+    {
+      "ID": "3900",
+      "tier": "silver",
+      "raw_source": "tasese el 3alaqat di momken kman ykoon wa7da mn el tareeq el 9aghyra elly el manate2 el 7adryya te2dar bih te7areb manate2 na2s el 6a3am w te2addem el emdadat el wa7eda el motawafr",
+      "clean_source": "tasese el 3alaqat di momken kman ykoon wa7da mn el tareeq el 9aghyra elly el manate2 el 7adryya te2dar bih te7areb manate2 na2s el 6a3am w te2addem el emdadat el wa7eda el motawafr",
+      "raw_target": "تأسيس العلاقات دي ممكن كمان يكون واحدة من الطرق القليلة اللي المناطق الحضرية تقدر بيها تحارب مناطق نقص الطعام وتقدّم الإمدادات الوحيدة المتاحة من المنتجات الطازجة.",
+      "clean_target": "تأسيس العلاقات دي ممكن كمان يكون واحدة من الطرق القليلة اللي المناطق الحضرية تقدر بيها تحارب مناطق نقص الطعام وتقدم الإمدادات الوحيدة المتاحة من المنتجات الطازجة.",
+      "score": 0.85143,
+      "is_repaired": false,
+      "changes": "strip_sporadic_harakaat"
+    },
+    {
+      "ID": "4835",
+      "tier": "gold",
+      "raw_source": "- wallah ya g3d3, ana ghdbaani gedan mn elly by7sl fe shaware3na bsbb el motosyklat de. b2a kol yom nsm3 3n 7adesa bsbbha, dah gher b2a el5tef wel sarka elly b2t mntshra bsbbha.",
+      "clean_source": "- wallah ya g3d3, ana ghdbaani gedan mn elly by7sl fe shaware3na bsbb el motosyklat de. b2a kol yom nsm3 3n 7adesa bsbbha, dah gher b2a el5tef wel sarka elly b2t mntshra bsbbha.",
+      "raw_target": "- والله يا جدع، أنا غضباني جدًا من اللي بيحصل في شوارعنا بسبب الموتوسيكلات دي. بقى كل يوم نسمع عن حادثة بسببها، ده غير بقى الخطف والسرقة اللي بقت منتشرة بسببها.",
+      "clean_target": "- والله يا جدع، أنا غضباني جداً من اللي بيحصل في شوارعنا بسبب الموتوسيكلات دي. بقى كل يوم نسمع عن حادثة بسببها، ده غير بقى الخطف والسرقة اللي بقت منتشرة بسببها.",
+      "score": 0.92747,
+      "is_repaired": false,
+      "changes": "tanween_order"
+    },
+    {
+      "ID": "4835",
+      "tier": "gold",
+      "raw_source": "- dah gher b2a enhm by3mlo dawsha fel afra7, klakset wra b3d, w yz3go el nas. dah gher b2a elly bysw2o mn gher ma ykono fahmen 2wad  el moroor, by3mlo 7awadeth w yksfo elly rakybee",
+      "clean_source": "- dah gher b2a enhm by3mlo dawsha fel afra7, klakset wra b3d, w yz3go el nas. dah gher b2a elly bysw2o mn gher ma ykono fahmen 2wad el moroor, by3mlo 7awadeth w yksfo elly rakybeen",
+      "raw_target": "- ده غير بقى إنهم بيعملوا دوشة في الأفراح، كلاكسات ورا بعض، ويزعجوا الناس. ده غير بقى اللي بيسوقوا من غير ما يكونوا فاهمين قواعد المرور، بيعملوا حوادث ويكسفوا اللي راكبين معاهم.",
+      "clean_target": "- ده غير بقى إنهم بيعملوا دوشة في الأفراح، كلاكسات ورا بعض، ويزعجوا الناس. ده غير بقى اللي بيسوقوا من غير ما يكونوا فاهمين قواعد المرور، بيعملوا حوادث ويكسفوا اللي راكبين معاهم.",
+      "score": 0.91078,
+      "is_repaired": false,
+      "changes": "unicode_or_whitespace"
+    },
+    {
+      "ID": "11543",
+      "tier": "gold",
+      "raw_source": "Barnamag \"Ma3akom\" dah beygy kol khamees w gom3a elsa3a 9 bel-lail, w besara7a by2adem mawahib gededa w fananeen beyetkalemo 3an ra7lathom fe 3alam elfan. Ana shakhsyan ba7eb elbar",
+      "clean_source": "Barnamag \"Ma3akom\" dah beygy kol khamees w gom3a elsa3a 9 bel-lail, w besara7a by2adem mawahib gededa w fananeen beyetkalemo 3an ra7lathom fe 3alam elfan. Ana shakhsyan ba7eb elbar",
+      "raw_target": "برنامج \"معاكم\" ده بيجي كل خميس وجمعة الساعة ٩ بالليل، وبصراحة بيقدم مواهب جديدة وفنانين بيتكلموا عن رحلتهم في عالم الفن. أنا شخصيًا بحب البرامج اللي زي دي، لأنها بتقربنا من الفناني",
+      "clean_target": "برنامج \"معاكم\" ده بيجي كل خميس وجمعة الساعة ٩ بالليل، وبصراحة بيقدم مواهب جديدة وفنانين بيتكلموا عن رحلتهم في عالم الفن. أنا شخصياً بحب البرامج اللي زي دي، عشان بتقربنا من الفنانين",
+      "score": 0.89769,
+      "is_repaired": true,
+      "changes": "tanween_order,lexical_repair"
+    },
+    {
+      "ID": "11543",
+      "tier": "gold",
+      "raw_source": "Ahmed Mekky fanan mawhoob w ma7boob, w kolna 3arfeenoh men a3malo el-komedia elly betda7'kona w bet5aleena nestamte3. Ana shakhsyan ba7eb aghani el-rap beta3to, bet3gebny kalematah",
+      "clean_source": "Ahmed Mekky fanan mawhoob w ma7boob, w kolna 3arfeenoh men a3malo el-komedia elly betda7'kona w bet5aleena nestamte3. Ana shakhsyan ba7eb aghani el-rap beta3to, bet3gebny kalematah",
+      "raw_target": "أحمد مكي فنان موهوب ومحبوب، وكلنا عارفينه من أعماله الكوميدية اللي بتضحكنا وبتخلينا نستمتع. أنا شخصيًا بحب أغاني الراب بتاعته، بتعجبني كلماتها وإيقاعها. هو فنان شامل، تمثيل وغنا، و",
+      "clean_target": "أحمد مكي فنان موهوب ومحبوب، وكلنا عارفينه من أعماله الكوميدية اللي بتضحكنا وبتخلينا نستمتع. أنا شخصياً بحب أغاني الراب بتاعته، بتعجبني كلماتها وإيقاعها. هو فنان شامل، تمثيل وغنا، و",
+      "score": 0.88573,
+      "is_repaired": false,
+      "changes": "tanween_order"
+    },
+    {
+      "ID": "11543",
+      "tier": "gold",
+      "raw_source": "Ana hatabe3 el7al2a en sha2 Allah, w benasa7kom matfawtohash, 3ashan haykoon forsa na3raf aktar 3an fanan ben7ebo w ben7taram fano. Elfan w eltamtheel dol 7aga mohema fe 7ayateena,",
+      "clean_source": "Ana hatabe3 el7al2a en sha2 Allah, w benasa7kom matfawtohash, 3ashan haykoon forsa na3raf aktar 3an fanan ben7ebo w ben7taram fano. Elfan w eltamtheel dol 7aga mohema fe 7ayateena,",
+      "raw_target": "أنا هتابع الحلقة إن شاء الله، وبنصحكم متفوتوهاش، لأنها هتكون فرصة نعرف أكتر عن فنان بنحبه وبنحترم فنه. الفن والتمثيل دول حاجة مهمة في حياتنا، بيساعدونا نهرب من ضغوط الحياة شوية ونع",
+      "clean_target": "أنا هتابع الحلقة إن شاء الله، وبنصحكم متفوتوهاش، عشان هتكون فرصة نعرف أكتر عن فنان بنحبه وبنحترم فنه. الفن والتمثيل دول حاجة مهمة في حياتنا، بيساعدونا نهرب من ضغوط الحياة شوية ونعي",
+      "score": 0.88842,
+      "is_repaired": true,
+      "changes": "lexical_repair"
+    },
+    {
+      "ID": "14230",
+      "tier": "silver",
+      "raw_source": "Beyshakel abalone el-bunto tajamo3at lel-takather. Byetla2 el-dakar w el-2ontaa el-5aleya el-tanasolya fe 3amood el-ma fe nafs el-wa2t. Ba3d el-taktheeb, betesta7mel mar7alet el-3a",
+      "clean_source": "Beyshakel abalone el-bunto tajamo3at lel-takather. Byetla2 el-dakar w el-2ontaa el-5aleya el-tanasolya fe 3amood el-ma fe nafs el-wa2t. Ba3d el-taktheeb, betesta7mel mar7alet el-3a",
+      "raw_target": "يشكل أبالون البونتو تجمعات للتكاثر. يطلق الذكور والإناث الخلايا التناسلية في عمود الماء في نفس الوقت. بعد التخصيب، تستمر مرحلة العوالق لمدة 12-13 يومًا. ومن المتوقع أن يكون هناك بع",
+      "clean_target": "يشكل أبالون البونتو تجمعات للتكاثر. يطلق الذكور والإناث الخلايا التناسلية في عمود الماء في نفس الوقت. بعد التخصيب، تستمر مرحلة العوالق لمدة 12-13 يوماً. ومن المتوقع أن يكون هناك بع",
+      "score": 0.77401,
+      "is_repaired": false,
+      "changes": "tanween_order"
+    },
+    {
+      "ID": "14230",
+      "tier": "silver",
+      "raw_source": "Men el-ma3roof enha betewjod men madkhal Dixon shamalan le madkhal Icy Strait, laken sayad el-samak beye2olo enha mawgooda gharb men Cape Spencer le Yakutat.",
+      "clean_source": "Men el-ma3roof enha betewjod men madkhal Dixon shamalan le madkhal Icy Strait, laken sayad el-samak beye2olo enha mawgooda gharb men Cape Spencer le Yakutat.",
+      "raw_target": "من المعروف أنها توجد من مدخل ديكسون شمالًا إلى مضيق آيسي، ولكن صيادو الأسماك أبلغوا عن وجودها غربًا من كيب سبنسر إلى ياكوتات.",
+      "clean_target": "من المعروف أنها توجد من مدخل ديكسون شمالاً إلى مضيق آيسي، ولكن صيادو الأسماك أبلغوا عن وجودها غرباً من كيب سبنسر إلى ياكوتات.",
+      "score": 0.75303,
+      "is_repaired": false,
+      "changes": "tanween_order"
+    }
+  ],
+  "examples_rejected_by_reason": {
+    "invalid_target_script": [
+      {
+        "ID": "1048",
+        "source": "la7ez fe el7ala de lma ykoon R msh ma3roof fe elawal (momken yeb2a mo7addad 3ala enno mod3'aat ll7ad eladna lenesba eltdweer, Rmin). lazem na3raf 2eim Rmin elawal.",
+        "target": "لاحظ في هذه الحالة لما يكون R غير معروف في الأول (ممكن يبقى مُحدد على إنه مضاعفات للحد الأدنى لنسبة التدوير، Rmin). لازم نعرف قيمة Rmin الأول.",
+        "score": 0.0
+      },
+      {
+        "ID": "1048",
+        "source": "le2en R msh ma3roof, 5at elte6beer msh momken ytarsem elawal. fa5at elte6beer elawal ally hytarsem how 5at q, b2est5dam el2e2am elma3roofa le xF w q. rag3 elmakhtat FChart1 le akta",
+        "target": "لإن R مش معروف، خط التشغيل مش ممكن يترسم الأول. فخط التشغيل الأول اللي هيتَرسم هو خط q، باستخدام القيم المعروفة لِ xF و q. راجع المخطط FChart1 للمزيد من المعلومات.",
+        "score": 0.0
+      },
+      {
+        "ID": "1048",
+        "source": "ba3d keda hnbas 3ala mnahgeya eygad Rmin. dah m7tag t7leel le5at elte6beer lma R y2al. rag3 m3adala 5at elte6beer.",
+        "target": "بعد كدة هنبص على منهجية إيجاد Rmin. ده محتاج تحليل لخط التشغيل لما R يقل. راجع معادلة خط التشغيل.",
+        "score": 0.0
+      }
+    ],
+    "markup_garbled_or_spam": [
+      {
+        "ID": "1048",
+        "source": "[rag3 lel2a3la]",
+        "target": "[رجوع للأعلى]",
+        "score": 0.0
+      },
+      {
+        "ID": "7043",
+        "source": "| El-compressor el-dawar beroos |",
+        "target": "| الكومبريسور الدوار بتروس |",
+        "score": 0.0
+      },
+      {
+        "ID": "7043",
+        "source": "| El-compressor el-dawar beroos (el-naw3 el-gaaf beroos karboon) |",
+        "target": "| الكومبريسور الدوار بتروس (النوع الجاف بتروس كربون) |",
+        "score": 0.0
+      }
+    ],
+    "arabic_contamination_in_source": [
+      {
+        "ID": "1782",
+        "source": "Mama 3andhaسكر w betdtr tekhze2 sawabe3'ha aktar men mara fel yom 3ashan te2yes mostwa elglukoze bs mesh mdart te3mel lenfs'ha 7'azen.",
+        "target": "ماما عندها سكر وبتضطر تخزق صوابعها أكتر من مرة في اليوم عشان تقيس مستوى الجلوكوز بس مش مضطرة تعمل لنفسها حقن.",
+        "score": 0.0
+      },
+      {
+        "ID": "1782",
+        "source": "Fe nas kteer 3and'homسكر w mdtereen yekhze2o sawabe3'hom w ya3mlo lenfs'hom 7'azen ensolin, w elسكر mmken ykoon mard sa3b gedan.",
+        "target": "فيه ناس كتير عندهم سكر ومضطرين يخزقوا صوابعهم ويعملوا لنفسهم حقن انسولين، والسكر ممكن يكون مرض صعب جداً.",
+        "score": 0.0
+      },
+      {
+        "ID": "1782",
+        "source": "Fe gihaz gedeed beyetlebes beyetshaghl'o 3aleh delwa2ty hayesahl elt3amel ma3 elسكر.",
+        "target": "فيه جهاز جديد بيتلبس بيشتغلوا عليه دلوقتي هيسهل التعامل مع السكر.",
+        "score": 0.0
+      }
+    ],
+    "local_consecutive_mismatch": [
+      {
+        "ID": "2645",
+        "source": "El-mestelemeen beyesta7'od bareed keteer men el-servers elly fashla de, fel-2a7yan mesh 3arefen ye3melo eh.",
+        "target": "كان المستلمون يحصلون على الكثير من البريد من هذه الخوادم الخاطئة لدرجة أنهم لم يكونوا متأكدين مما يجب فعله.",
+        "score": 0.30887
+      },
+      {
+        "ID": "2645",
+        "source": "Fa beye2raro en el-bareed shere3y, w-bey-tna2aso 3an el-records elly fashla w-bey-erselo el-bareed 3ady.",
+        "target": "لذلك، قرروا أن البريد كان شرعيًا، وتجاهلوا السجلات الخاطئة وأرسلوه على أي حال.",
+        "score": 0.38374
+      },
+      {
+        "ID": "2645",
+        "source": "Ma3a el-mothal da, mesh bas el-server el-mestelem beyet-wagheh men malek el-domaen, bas kaman bey2oloh 3al bareed elly bey-estelemo menno. Da mohem gedan, 3ashan malek el-domaen me",
+        "target": "مع هذا المثال، لا يتم توجيه الخادم المستلم فقط من قبل مالكي النطاقات حول ما يجب فعله، ولكنهم أيضًا يخبرون مالكي النطاقات بالبريد الذي يتلقونه منهم. هذا مهم جدًا، لأن مالكي النطاقات",
+        "score": 0.36178
+      }
+    ],
+    "non_phonetic_skeleton": [
+      {
+        "ID": "2645",
+        "source": "Da bey-khaleha ashal lel-servers el-mestelema. 3'eer keda, mesh 3alehom ye5odo karar 3an el-bareed; malek el-domaen howa elly hay2olhom ye3melo eh.",
+        "target": "هذا جعل المهمة أسهل للخوادم المستلمة. أخيرًا، لم يكن عليهم اتخاذ قرار بشأن ما يجب فعله برسالة معينة؛ كان مالك المجال سيخبرهم بما يجب فعله.",
+        "score": 0.37949
+      },
+      {
+        "ID": "8209",
+        "source": "b7'gam S.A * S.B. felshakl elly taht, 'akthr elkhalaey bteshawr n7'et",
+        "target": "بحجم سيك ايه × سيك بي. في الشكل اللي تحت، معظم الخلايا بتشاور ناحية",
+        "score": 0.45
+      },
+      {
+        "ID": "9195",
+        "source": "Sa3b nelga amaken el salam fe donya el yom. El 3alam bet2awesh 3ala el hedo2 w el tahrir mn el 2a5tar w wagf el 2onf.",
+        "target": "من الصعب العثور على جيوب أو أماكن السلام على الأرض اليوم. العالم يتوق إلى الهدوء والتحرر من القلق العقلي ووقف الصراعات.",
+        "score": 0.45
+      }
+    ],
+    "semantic_english_translation": [
+      {
+        "ID": "8209",
+        "source": "wba3deen bett2ra. shrit taqdom mshabeh byban fe gz2 elktaba mn elprogram.",
+        "target": "وبعدين بتتقرا. شريط تقدم مشابه بيبان في جزء الكتابة من البرنامج.",
+        "score": 0.4
+      },
+      {
+        "ID": "41654",
+        "source": "Lamma el modareeseen beyetkalemu 3an tagroba ta3leemeya ghamera, momken yezkrou re7la madresya monezza 7elwa, aw tashre7 3eyna farida, aw momken program computer mobtaker fel fasal",
+        "target": "لما المدرسين بيتكلموا عن تجربة تعليمية غامرة، ممكن يذكروا رحلة مدرسية منظمة كويس، أو تشريح عينة فريدة، أو يمكن برنامج كمبيوتر مبتكر في الفصل.",
+        "score": 0.4
+      },
+      {
+        "ID": "66104",
+        "source": "elprogram dah mdtah tlatt sneen, wel6labba hy5dwa 25tbarat-hom elnhaya fe nehayet elsnah eltaltah.",
+        "target": "البرنامج ده مدته تلات سنين، والطلبة هياخدوا اختباراتهم النهائية في نهاية السنة التالتة.",
+        "score": 0.4
+      }
+    ],
+    "boundary_mismatch": [
+      {
+        "ID": "9195",
+        "source": "El yom, mo2assest Nobel adet el jayza el mora2aba lel salam lel ra2ees el ameriki el sabek Jimmy Carter lego2odo el da2ema fe ta3zeez el salam w el a7'laya el ensanya fe kol el 3al",
+        "target": "اليوم، منحت مؤسسة نوبل جائزتها المرموقة للسلام للرئيس الأمريكي السابق جيمي كارتر لجهوده الدؤوبة في تعزيز السلام والأهداف الإنسانية في جميع أنحاء العالم لأكثر من ثلاثة عقود. ...",
+        "score": 0.52
+      },
+      {
+        "ID": "9195",
+        "source": "El ta2amel ma3 2amr rabena beneteg salam 3ame2 w zikra 7aya. El ta2amel bey3azez el hedo2a, w bey7ami salama gesamna el ro7y elly betet3'aza.",
+        "target": "التأمل في قانون الله ينتج سلاماً عميقاً وذاكرة حية. التأمل يعزز الهدوء، ويحمي سلامة جسدنا الروحي الناشئ.",
+        "score": 0.52
+      },
+      {
+        "ID": "12195",
+        "source": "2ant el ekhtebar, beyet2asem gihaz sagheer me7mol bel-yed bey2asem mawgeat sawteyya 3alya el tarteq 3ala sadrk 3ashan yesawwer sammaat el alb w el 7ograt beta3to, w da bysa3ed el a",
+        "target": "أثناء اختبار الإيكو، بيتم استخدام جهاز صغير محمول باليد بيصدر موجات صوتية عالية التردد على صدرك عشان يصور صمامات القلب والحجرات بتاعته، وده بيساعد الأخصائي على تقييم وظيفة ضخ الدم ",
+        "score": 0.52
+      }
+    ],
+    "numeric_mismatch": [
+      {
+        "ID": "9195",
+        "source": "Fel zekra el 11 lel kaneesa el 3azema, John Ritnbaor beyet2amel fe el taw23at w el enjazat w el 2omad lel mosta2bal lel 7ed elly 3amleen feh fe 3amal rabena, w beyla7ez en el 7agat",
+        "target": "في الذكرى الحادية عشرة لكنيسة الإله العظيم، يتأمل جون ريتنباور في التوقعات والإنجازات وآفاق المستقبل لجزءنا من عمل الله، ويلاحظ أن الأمور لم تتحول بالضبط بالطريقة التي كنا نعتقد أن",
+        "score": 0.0
+      },
+      {
+        "ID": "26702",
+        "source": "betetesta5dem kalema \"hadaf\" 9 7oroof: b g y 3 t f k l h.",
+        "target": "تستخدم كلمة \"هدف\" 9 أحرف: ب ج ي ع ت ف ك ل ه.",
+        "score": 0.0
+      },
+      {
+        "ID": "49434",
+        "source": "El ketab m2asem le 5 segmanat bet2atawi 5 magalat ta2ledya fel tamweel: el ektesad el koli, w el benok, w aswa2 el awra2 el maleya, w 2a2adet el ma3ashat, w el law2e7.",
+        "target": "الكتاب مقسم لخمسة أجزاء بتغطي خمس مجالات تقليدية في التمويل: الاقتصاد الكلي، والبنوك، وأسواق الأوراق المالية، وقضايا المعاشات، واللوائح.",
+        "score": 0.0
+      }
+    ],
+    "invalid_source_script": [
+      {
+        "ID": "10626",
+        "source": "Belhana w shefa! 😋",
+        "target": "بالهنا والشفا! 😋",
+        "score": 0.0
+      },
+      {
+        "ID": "12195",
+        "source": "© 7o2o9 el nashr 2014 mostashfa Cleveland Clinic. Jam3 el 7o2o9 mahfoza.",
+        "target": "© حقوق النشر 2014 مستشفى كليفلاند كلينك. جميع الحقوق محفوظة.",
+        "score": 0.0
+      },
+      {
+        "ID": "59043",
+        "source": "LivingGro® mshro3 3elmy mn Syngenta byttab2 belta3awn ma3 ma3ahd b7athyia kharegia fe Awropa w Amreeka allateenia.",
+        "target": "LivingGro® مشروع علمي من Syngenta بيتطبق بالتعاون مع معاهد بحثية خارجية في أوروبا وأمريكا اللاتينية.",
+        "score": 0.0
+      }
+    ],
+    "over_max_length": [
+      {
+        "ID": "14786",
+        "source": "elneshra elbaredya el2ola \"kors elmoqadema\" bet7tawy 3ala melef PDF elly howa asasan wasf fe 5 saf7at le ketab \"fakar wetakbar tharwatak\", ketab 3an eltakheel elbasry le nabolyon 7",
+        "target": "النشرة البريدية الأولى \"كورس المقدمة\" بتحتوي على ملف PDF اللي هو أساساً وصف في 5 صفحات لكتاب \"فكر وتكبر ثروتك\"، كتاب عن التخيل البصري لنابليون هيل نُشر سنة 1937: تخيل نفسك بتستقبل ",
+        "score": 0.0
+      },
+      {
+        "ID": "26725",
+        "source": "ba3d el3arad eltabeeya elmosahba aw elmoratbta belqesra momken te7'tawy el3arad de: dor 3ala asbab elanwa3 de el3amma men el3arad: dor 3ala asbab el3arad de elly meshabeha l, aw mo",
+        "target": "بعض الأعراض الطبية المصاحبة أو المرتبطة بالقشرة ممكن تشمل الأعراض دي: دور على أسباب الأنواع دي العامة من الأعراض: دور على أسباب الأعراض دي اللي مشابهة لـ، أو مرتبطة بـ، عرض القشرة:",
+        "score": 0.0
+      },
+      {
+        "ID": "26725",
+        "source": "ba3d 7alat elsha3r/frawet elras elmehmlah te7'tawy elsal3 elndary, te7'ab jrebat elsha3r elnatag 3an elshd...2ra2 aktar » tarak tanya lel dor 3ala doctor, aw estekhdam khadmet eldo",
+        "target": "بعض حالات الشعر/فروة الرأس المهملة تشمل الصلع الندبي، التهاب جريبات الشعر الناتج عن الشد...اقرأ أكتر » طرق تانية للبحث عن دكتور، أو استخدام خدمات البحث عن دكتور أو طبيب أو متخصص أو",
+        "score": 0.0
+      }
+    ],
+    "exact_or_normalized_duplicate": [
+      {
+        "ID": "26725",
+        "source": "elnas elly shakhaso nafs'hom belqesra w mafeesh ta7'assen fe a3rad'hom b2estekhdam sham2o elqesra elmetaha bel don wsfat tabya, lazzem yatalbo ra3aya tabeeya.",
+        "target": "الناس اللي شخصوا نفسهم بالقشرة ومفيش تحسن في أعراضهم باستخدام شامبوهات القشرة المتاحة بدون وصفة طبية، لازم يطلبوا رعاية طبية.",
+        "score": 0.80183
+      },
+      {
+        "ID": "66178",
+        "source": "y3ny 3ashan fananah msh mn 72ha tkbr fel sn wla eh?",
+        "target": "يعني عشان فنانة مش من حقها تكبر في السن ولا إيه؟",
+        "score": 0.9231
+      },
+      {
+        "ID": "127164",
+        "source": "Hel Ramadan bada2 fe 2021?",
+        "target": "هل رمضان بدأ في 2021؟",
+        "score": 0.87778
+      }
+    ],
+    "low_phonetic_confidence": [
+      {
+        "ID": "42329",
+        "source": "Mesh kan fe shams fel sama.",
+        "target": "لم تكن هناك شمس في السماء.",
+        "score": 0.54294
+      },
+      {
+        "ID": "431490",
+        "source": "etc...",
+        "target": "إلخ...",
+        "score": 0.54125
+      }
+    ],
+    "academic_citation": [
+      {
+        "ID": "49434",
+        "source": "El 3anwan el borydy: 1818 H Street, N.W., Washington, DC 20433",
+        "target": "العنوان البريدي: 1818 H Street, N.W., Washington, DC 20433",
+        "score": 0.0
+      },
+      {
+        "ID": "59972",
+        "source": "\"Wolf Hall\" etnasr bawslet Henry Hold fe October 2009. Motawfer k ketab Kindle, w fe tatebeeq mosh7an lel \"Wolf Hall\" fe el mamleka el mot7eda. Ragam ISBN howa 0805080686.",
+        "target": "\"وولف هول\" اتنشر بواسطة هنري هولد في أكتوبر 2009. متوفر ككتاب كيندل، وفي تطبيق مُحسن لـ \"وولف هول\" في المملكة المتحدة. رقم ISBN هو 0805080686.",
+        "score": 0.0
+      },
+      {
+        "ID": "73185",
+        "source": "Stephanie M. Keen heya mo2lefa ketab \"Esaa2a Mo3amla el Atfal we Ehmlhom\", elly etnasher sana 2009 ta7t raqm ISBN 9780805862447 we 0805862447.",
+        "target": "ستيفاني إم. كين هي مؤلفة كتاب \"إساءة معاملة الأطفال وإهمالهم\"، اللي اتنشر سنة 2009 تحت رقم ISBN 9780805862447 و 0805862447.",
+        "score": 0.0
+      }
+    ],
+    "length_ratio_outlier": [
+      {
+        "ID": "75777",
+        "source": "PDF",
+        "target": "بي دي اف",
+        "score": 0.0
+      },
+      {
+        "ID": "75795",
+        "source": "jrynbyys hya shrka ghyr rby7a tsm 2.7 mlywn 3dw fy jmy3 an7a2 al3alm tst5dm al7tjaj alslm waltw5",
+        "target": "جرينبيس هي شركة غير ربحية تضم 2.7 مليون عضو في جميع أنحاء العالم تستخدم الاحتجاج السلمي والتواصل الإبداعي لكشف المشاكل البيئية العالمية وتعزيز الحلول للمستقبل.",
+        "score": 0.0
+      },
+      {
+        "ID": "151934",
+        "source": "Fe",
+        "target": "في كمان أنواع من السبانخ مصممة تكبر في جو دافي، وده ممكن يكون خيار كويس للمناطق اللي مفيهاش موسم بارد مميز.",
+        "score": 0.0
+      }
+    ],
+    "conflicting_targets": [
+      {
+        "ID": "372159",
+        "source": "- et2aslat el saf7a: 13 yoolyo 2011",
+        "target": "- تم إنشاء الصفحة: 13 يوليو 2011",
+        "score": 0.57267
+      }
+    ],
+    "conflict_minority_rejected": [
+      {
+        "ID": "377247",
+        "source": "Ya 5abar aswed!",
+        "target": "يا خبر اسود!",
+        "score": 0.90233
+      }
+    ]
+  },
+  "leakage_audit": {
+    "checked_train_rows": 25132
+  }
+}

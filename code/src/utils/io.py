@@ -122,16 +122,33 @@ def discover_kaggle_raw_dataset(
                 "/kaggle/input/nlp-dataset-cmp27/) or pass --csv /path/to/dataset.csv."
             )
         if len(candidates) > 1:
-            # Prefer exact match inside nlp-dataset-cmp27 if present.
             preferred = [p for p in candidates if "nlp-dataset-cmp27" in str(p).lower()]
-            csv_path = preferred[0] if len(preferred) == 1 else candidates[0]
+            local = Path("dataset.csv").resolve()
+            pool = preferred or candidates
+            split_trains = [p for p in pool if p.name.lower() == "train.csv"
+                            and p.parent.name.lower() == "data_splits"
+                            and p.parent.parent / "dataset.csv" in pool]
+            if len(split_trains) == 1 and set(pool) == {split_trains[0], split_trains[0].parent.parent / "dataset.csv"}:
+                csv_path = split_trains[0]
+            elif len(preferred) == 1:
+                csv_path = preferred[0]
+            elif local in candidates:
+                csv_path = local
+            else:
+                raise ValueError(f"Multiple raw training files found: {candidates}. Set RAW_CSV_PATH.")
         else:
             csv_path = candidates[0]
 
-    sibling_roots = [csv_path.parent] + [Path(r) for r in search_roots if Path(r).exists()]
-    val_matches = _find_matching_files(sibling_roots, ("validation.csv", "val.csv", "dev.csv"))
-    test_matches = _find_matching_files(sibling_roots, ("test.csv",))
-    template_matches = _find_matching_files(sibling_roots, ("sample_submission.csv", "submission_template.csv"))
+    def partition(names):
+        # Official splits belong to the selected raw dataset. Other mounts require explicit paths.
+        found = [p for p in csv_path.parent.iterdir() if p.is_file() and p.name.lower() in names]
+        if len(found) > 1:
+            raise ValueError(f"Ambiguous evaluation files beside {csv_path}: {found}")
+        return found
+
+    val_matches = partition(("validation.csv", "val.csv", "dev.csv"))
+    test_matches = partition(("test.csv",))
+    template_matches = partition(("sample_submission.csv", "submission_template.csv"))
 
     return {
         "train_csv": csv_path,
@@ -205,3 +222,13 @@ def discover_cleaned_dataset(
             "Set CLEANED_DATA_DIR (or --data) explicitly to guarantee identical splits across models."
         )
     return ordered[0]
+
+
+def discover_saved_run(experiment_id, mode, current_dir):
+    filename = "latest_checkpoint.pt" if mode == "resume" else "best_model.pt"
+    if (Path(current_dir) / filename).is_file():
+        return None
+    candidates = [p.parent for p in Path("/kaggle/input").rglob(filename) if p.parent.name == experiment_id]
+    if len(candidates) != 1:
+        raise FileNotFoundError(f"Attach the saved {experiment_id} run containing {filename}. Found {candidates}")
+    return candidates[0]

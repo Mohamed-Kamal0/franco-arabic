@@ -1,0 +1,104 @@
+{
+  "experiment_id": "fast_clean_char_cnn",
+  "model_name": "Character + Multi-Scale CNN Transformer (Controlled Factorial Variant)",
+  "arch": "char_cnn_transformer",
+  "arch_version": "2.1",
+  "execution_mode": "alignment_pilot",
+  "created_utc": "2026-12-05T21:21:23.620438+00:00",
+  "dataset_fingerprint": "07637d892dc7e55d4855a63c27d1d17da4168137ff25a10243cee2afdc9dabb8",
+  "split_fingerprint": "66a302dd7807013c86b5e01f2c767e8febf57672a17ebbfd3937e12c87705276",
+  "seed": 42,
+  "hardware": {
+    "torch_version": "2.14.1+cu126",
+    "cpu_count": 12,
+    "cuda_available": true,
+    "gpu_count": 1,
+    "gpus": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce GTX 1650",
+        "total_memory_gb": 4.0,
+        "compute_capability": "7.5"
+      }
+    ],
+    "bf16_supported": true,
+    "amp_fp16_recommended": true,
+    "ddp_available": false
+  },
+  "world_size": 1,
+  "amp_used": true,
+  "amp_dtype": "torch.float16",
+  "evaluation_protocol": "raw_unicode_corpus_cer_total_edits_div_total_ref_chars",
+  "hyperparameters": {
+    "data": {
+      "variant": "gold_silver",
+      "use_confidence_weights": false,
+      "tokenizer": "char",
+      "lowercase_source": false,
+      "augment": false,
+      "max_rows": 10000
+    },
+    "model": {
+      "arch": "char_cnn_transformer",
+      "d_model": 64,
+      "nhead": 4,
+      "enc_layers": 2,
+      "dec_layers": 2,
+      "ffn_dim": 192,
+      "dropout": 0.1,
+      "activation": "swiglu",
+      "norm_type": "rmsnorm",
+      "use_rope": true,
+      "use_diagonal_bias": true,
+      "diag_bias_init": 2.0,
+      "ctc_weight": 0.7,
+      "use_phonetic_features": false,
+      "use_word_boundaries": false,
+      "use_cnn": true,
+      "cnn_kernels": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "use_word_pooling": false
+    },
+    "training": {
+      "epochs": 6,
+      "lr": 0.0015,
+      "weight_decay": 0.01,
+      "scheduler": "cosine",
+      "warmup_ratio": 0.06,
+      "min_lr_ratio": 0.05,
+      "label_smoothing": 0.05,
+      "grad_clip": 1.0,
+      "max_batch_size": 48,
+      "max_tokens": 3072,
+      "grad_accum": 1,
+      "patience": 5,
+      "ema_decay": 0.98,
+      "curriculum": false,
+      "checkpoint_every_steps": 100,
+      "keep_top_k": 1,
+      "eval_batch_size": 48,
+      "eval_beam_size": 1,
+      "final_beam_size": 1,
+      "length_penalty": 0.6,
+      "seed": 42,
+      "checkpoint_decoder": "ctc_greedy",
+      "compare_ctc_decoding": true,
+      "gold_finetune_epochs": 0,
+      "checkpoint_averaging": false,
+      "tune_decoding_on_val": false,
+      "data_config": {
+        "variant": "gold_silver",
+        "use_confidence_weights": false,
+        "tokenizer": "char",
+        "lowercase_source": false,
+        "augment": false,
+        "max_rows": 10000
+      },
+      "world_size": 1
+    }
+  }
+}

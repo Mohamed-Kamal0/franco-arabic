@@ -1,0 +1,31 @@
+{
+  "seed": 42,
+  "evaluation_reference_policy": "cleaned_gold_silver",
+  "evaluation_cleaning_counts": {
+    "val": {
+      "input_documents": 120,
+      "candidate_segments": 2240,
+      "retained_segments": 1534,
+      "retained_documents": 114
+    },
+    "test": {
+      "input_documents": 120,
+      "candidate_segments": 2195,
+      "retained_segments": 1556,
+      "retained_documents": 115
+    }
+  },
+  "official_val_used": true,
+  "official_test_used": true,
+  "test_has_labels": true,
+  "val_documents": 114,
+  "test_documents": 115,
+  "train_gold_silver_segments": 11461,
+  "train_basic_segments": 12883,
+  "train_gold_segments": 5271,
+  "train_silver_segments": 6190,
+  "train_bronze_segments": 369,
+  "val_doc_hashes_sha256": "1a41b6229a6097dcd1e7053402cd1e4f3da9f2a814df84b8f31b212acdb295e2",
+  "test_doc_hashes_sha256": "cd67455038bd7a056b59aeff333f46731fd3322c4aa732d3ed0bddeef3590a20",
+  "leakage_verified_zero_overlap": true
+}

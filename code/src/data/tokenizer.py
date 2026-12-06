@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from .normalization import basic_unicode_clean
+from .normalization import basic_unicode_clean, normalize_source
 
 PAD_ID = 0
 BOS_ID = 1
@@ -141,8 +141,7 @@ class CharacterTokenizer:
         return cls(src_vocab, tgt_vocab, lowercase_source=lowercase_source, kind="char")
 
     def prepare_source_text(self, text: str) -> str:
-        s = basic_unicode_clean(text)
-        return s.lower() if self.lowercase_source else s
+        return normalize_source(text, lowercase=self.lowercase_source)[0]
 
     def encode_source(self, text: str, max_len: int = 320) -> Tuple[List[int], List[int], List[int]]:
         s = self.prepare_source_text(text)[:max_len]

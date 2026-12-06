@@ -2,7 +2,7 @@
 
 Exports the EXACT same standardized artifact schema (`metrics.json`, `error_analysis.json`,
 `predictions.csv`, `confusions.csv`, `model_config.json`, `experiment_metadata.json`) as all
-neural models so `compare_models.py` / Notebook 05 automatically includes it in the leaderboard.
+neural models so `compare_models.py` / Notebook 08 automatically includes it in the leaderboard.
 """
 from __future__ import annotations
 
@@ -18,29 +18,22 @@ from typing import Any, Dict, List, Optional
 from src.data.dataset import load_eval_panel, load_training_rows, verify_cleaned_dataset
 from src.data.phonetic import tokenize_for_alignment
 from src.data.probes import CORE_PHONETIC_PROBES, ENGLISH_LOANWORD_PROBES
-from src.evaluation.error_analysis import export_confusion_csv, run_error_analysis
-from src.evaluation.metrics import compute_corpus_metrics
-from src.models.rule_baseline import RuleBasedPhoneticBaseline
+from src.evaluation.error_analysis import export_predictions_csv, export_confusion_csv, run_error_analysis
+from src.evaluation.metrics import compute_corpus_metrics, evaluation_identity
+from src.models.rule_baseline import RuleBasedPhoneticBaseline, StatisticalBackoffBaseline
+from src.data.statistical_phonetics import StatisticalPhoneticModel
 from src.utils.hardware import detect_hardware
 from src.utils.io import atomic_write_json, discover_cleaned_dataset
-
-
-def _write_predictions_csv(path: Path, records: List[Dict[str, Any]]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fields = ["ID", "mode", "source", "reference", "prediction"]
-    with path.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
-        writer.writeheader()
-        for r in records:
-            writer.writerow(r)
 
 
 def run_rule_baseline(
     *,
     data_dir: Path | str,
     out_dir: Path | str,
-    experiment_id: str = "00_rule_based_phonetic",
+    experiment_id: str = "01_rule_based_phonetic",
     eval_test: bool = False,
+    statistical: bool = False,
+    max_val_docs: Optional[int] = None,
 ) -> Dict[str, Any]:
     verified = verify_cleaned_dataset(data_dir)
     dataset_fp = verified["fingerprint"]["dataset_fingerprint"]
@@ -49,19 +42,15 @@ def run_rule_baseline(
     out.mkdir(parents=True, exist_ok=True)
 
     baseline = RuleBasedPhoneticBaseline()
-    val_panel = load_eval_panel(data_dir, split="val")
+    if statistical:
+        baseline = StatisticalBackoffBaseline(StatisticalPhoneticModel.load(Path(data_dir) / "phonetic_stats.json"))
+        if experiment_id == "01_rule_based_phonetic":
+            experiment_id = "01_statistical_backoff"
+    val_panel = load_eval_panel(data_dir, split="val", max_rows=max_val_docs)
 
-    # Optional train word frequencies for unseen/rare word slices
-    train_word_freq: Dict[str, int] = {}
-    try:
-        train_rows = load_training_rows(data_dir, variant="gold_silver")
-        wc: Counter = Counter()
-        for r in train_rows:
-            wc.update(tokenize_for_alignment(r["source"], "")[0])
-        train_word_freq = dict(wc)
-        n_train_rows = len(train_rows)
-    except Exception:
-        n_train_rows = 0
+    # Zero-shot baseline has no training word inventory.
+    train_word_freq = None
+    n_train_rows = 0
 
     t0 = time.monotonic()
     val_preds = baseline.transliterate_batch([r["Franco"] for r in val_panel])
@@ -105,30 +94,31 @@ def run_rule_baseline(
             for i, (r, p) in enumerate(zip(test_panel, t_preds))
         ]
         test_metrics = compute_corpus_metrics([r["reference"] for r in test_recs], [r["prediction"] for r in test_recs], with_edit_rates=True)
-        _write_predictions_csv(out / "test_predictions.csv", test_recs)
+        export_predictions_csv(out / "test_predictions.csv", test_recs)
 
-    mcfg = {"arch": "rule_based_phonetic", "deterministic_rules": True}
+    mcfg = {"arch": baseline.arch_name, "deterministic_rules": not statistical}
     metrics_payload = {
         "experiment_id": experiment_id,
-        "model_name": "Rule-Based Phonetic Baseline (Deterministic Academic Reference)",
-        "arch": "rule_based_phonetic",
+        "model_name": "Statistical emission backoff" if statistical else "Rule-based phonetic baseline",
+        "arch": baseline.arch_name,
         "arch_version": "1.0",
         "execution_mode": "deterministic",
         "dataset_fingerprint": dataset_fp,
         "split_fingerprint": split_fp,
-        "data_variant": "none_zero_shot",
+        "data_variant": "training_only_phonetic_tables" if statistical else "none_zero_shot",
         "augmentation_enabled": False,
         "checkpoint_averaging_used": False,
         "decoding_config": {"beam_size": 1, "length_penalty": 0.0, "phonetic_rerank_weight": 0.0},
         "decoding_trials": [],
         "validation": val_metrics,
+        **evaluation_identity(val_panel, verified["split_manifest"]["val_documents"]),
         "validation_slices": error_report["slices"],
         "validation_word_slices": error_report["word_slices"],
         "core_probes": {"metrics": probe_metrics, "examples": probe_recs},
         "english_loanword_probes": {"metrics": en_metrics, "examples": en_recs},
         "test": test_metrics,
         "parameters": {"total_params": 0, "trainable_params": 0},
-        "training_rows": n_train_rows,
+        "training_rows": baseline.stats.trained_pairs if statistical else n_train_rows,
         "epochs_completed": 0,
         "training_time_seconds": 0.0,
         "val_inference_seconds": round(val_sec, 3),
@@ -139,7 +129,7 @@ def run_rule_baseline(
     exp_meta = {
         "experiment_id": experiment_id,
         "model_name": metrics_payload["model_name"],
-        "arch": "rule_based_phonetic",
+        "arch": baseline.arch_name,
         "arch_version": "1.0",
         "execution_mode": "deterministic",
         "created_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -154,7 +144,7 @@ def run_rule_baseline(
     atomic_write_json(out / "error_analysis.json", error_report)
     atomic_write_json(out / "model_config.json", mcfg)
     atomic_write_json(out / "experiment_metadata.json", exp_meta)
-    _write_predictions_csv(out / "predictions.csv", val_records)
+    export_predictions_csv(out / "predictions.csv", val_records)
     export_confusion_csv(out / "confusions.csv", error_report["top_confusions"])
 
     print(
@@ -170,7 +160,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=None, help="Pre-cleaned dataset directory (auto-discovered if omitted)")
     parser.add_argument("--out", type=Path, required=True, help="Output directory for standardized metrics & predictions")
-    parser.add_argument("--experiment-id", type=str, default="00_rule_based_phonetic")
+    parser.add_argument("--experiment-id", type=str, default="01_rule_based_phonetic")
+    parser.add_argument("--statistical", action="store_true")
+    parser.add_argument("--max-val-docs", type=int, default=None)
     parser.add_argument("--eval-test", action="store_true")
     args = parser.parse_args()
 
@@ -180,6 +172,7 @@ def main() -> None:
         out_dir=args.out,
         experiment_id=args.experiment_id,
         eval_test=args.eval_test,
+        max_val_docs=args.max_val_docs, statistical=args.statistical,
     )
     print(json.dumps(res["validation"], indent=2, ensure_ascii=False), flush=True)
 

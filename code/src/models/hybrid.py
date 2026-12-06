@@ -103,6 +103,17 @@ class HybridCNNTransformerSeq2Seq(CharacterTransformerSeq2Seq):
             for name, tensor in luts.items():
                 self.register_buffer(name, tensor, persistent=True)
 
+            if config.get("use_emission_prior", False):
+                # Source token IDs index unigrams. A compact second block stores digraph emissions.
+                self.prior_units = list(tokenizer.src_tokens) + sorted(
+                    _CONSONANT_DIGRAPHS | _APOSTROPHE_DIGRAPHS | _VOWEL_DIGRAPHS)
+                pairs = torch.zeros((128, 128), dtype=torch.long)
+                for idx, pair in enumerate(self.prior_units[len(tokenizer.src_tokens):], len(tokenizer.src_tokens)):
+                    pairs[ord(pair[0]), ord(pair[1])] = idx
+                self.register_buffer("prior_pairs", pairs, persistent=False)
+                self.register_buffer("emissions", torch.zeros(len(self.prior_units), tokenizer.tgt_vocab_size))
+                self.prior_scale = nn.Parameter(torch.tensor(0.10))
+
             # Learned multi-attribute phonetic embeddings fused via GatedFeatureFusion
             sub_dim = max(16, d // 4)
             self.char_type_emb = nn.Embedding(NUM_CHAR_TYPES, sub_dim, padding_idx=0)
@@ -137,6 +148,17 @@ class HybridCNNTransformerSeq2Seq(CharacterTransformerSeq2Seq):
 
         if self.use_word_pooling:
             self.word_pool = CharacterToWordPooling(d, dropout=dropout)
+
+    @torch.no_grad()
+    def load_emission_prior(self, stats, tokenizer):
+        """Expected target-character mass per source unit, fitted in the cleaning notebook."""
+        self.emissions.zero_()
+        for i, unit in enumerate(self.prior_units):
+            for emission, log_probability in stats.uni_logp.get(unit.lower(), {}).items():
+                for char in emission:
+                    target_id = tokenizer.tgt_to_id.get(char)
+                    if target_id is not None:
+                        self.emissions[i, target_id] += math.exp(log_probability) / len(emission)
 
     def _compute_phonetic_tags(
         self,
@@ -187,6 +209,16 @@ class HybridCNNTransformerSeq2Seq(CharacterTransformerSeq2Seq):
         x = self.src_emb(src_ids) * math.sqrt(self.d_model)
         if self.use_phonetic_features and self.phonetic_fusion is not None:
             char_types, digit_ctx, digraph = self._compute_phonetic_tags(src_ids, src_boundaries)
+            if hasattr(self, "emissions"):
+                codes = self.lower_code_lut[src_ids]
+                pairs = self.prior_pairs[codes[:, :-1], codes[:, 1:]]
+                starts = torch.nn.functional.pad(pairs, (0, 1))
+                ends = torch.nn.functional.pad(pairs, (1, 0))
+                # Prefer a known digraph starting here, then one ending here.
+                known = self.emissions.sum(-1) > 0
+                units = torch.where(known[starts], starts, torch.where(known[ends], ends, src_ids))
+                prior_embeddings = self.emissions @ self.tgt_emb.weight
+                x = x + self.prior_scale * prior_embeddings[units] * math.sqrt(self.d_model)
             feats = [
                 self.char_type_emb(char_types),
                 self.digit_ctx_emb(digit_ctx),

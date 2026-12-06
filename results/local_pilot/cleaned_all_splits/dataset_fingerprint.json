@@ -1,0 +1,30 @@
+{
+  "fingerprint_version": "3.1",
+  "cleaning_code_sha256": "bc8f786c59a2e64326f65157800a90c5eed849974d2efc3952b19a3580cd8038",
+  "raw_inputs": {
+    "train": "3e16710916f4f8fb093fbe5625e18569a8ec041607265fb5bb35c3cb42fea8eb",
+    "val": "744838f63f97bef40d6b256bcdb0d0dda873c6f2d58b0ab43562e13bce0cbfe2",
+    "test": "00ea08a9f0c4290b35ce1b7570e136c675b7cfce7070a48a5ec221e234da5072"
+  },
+  "raw_csv_name": "dataset.csv",
+  "raw_csv_size_bytes": 5234751,
+  "config_sha256": "b3d7d84ac4aee691dc495c8f4d834425ab13641a21fbcd78489838b68e57bb14",
+  "split_manifest_sha256": "f4a7fb5e2bf3c96391e4d47f494d72f2b267ba05ae19452c8ae249a549d75a4b",
+  "artifact_sha256": {
+    "train.parquet": "8a0a53b3940b24a0074ebbefeb6cc7e1f112ea352d8d6b2d80fd4a371d567b70",
+    "train_basic.parquet": "def5fb0f7709238b108cf455f194b127a1e0b06cd489527f889863418fcef3cc",
+    "train_gold.parquet": "2b4ae1788ffcdf19791ede868dfdabe8138dfd8dfbb5b42b337e1aeb637907f5",
+    "train_silver.parquet": "0c0a62a25b6101cbd4172a84665ab6b2f10988b727cf55d0b47a7c50f930281b",
+    "train_bronze.parquet": "8a54358325f2092b56ee97dc829011d13d009fa3b3f3ffa11e8634a64f9541d0",
+    "val.parquet": "4efd0e08481aff5436fc651c71d58fbeff532d2be770b783f575be5a98f986a9",
+    "test.parquet": "b2661920c10f84b2e7c60262818a8fd7b83c37d9fe227c2edf6dc26275df8c65",
+    "phonetic_stats.json": "6b1f69b215c7372f5dc31671e5be8588166031f2291dd4c114ecf59b9c63ea16",
+    "rejected_samples.parquet": "2762b1d1e94b71f85ba3d4a0137dfec5c9d027b6ead03d8293708dc9cf934013",
+    "corrected_samples.parquet": "9a8bf8d5a8e804b84178da02cad6a421d5d0661a6dcd1e73808214726d5c250c",
+    "staging_exclusions.csv": "7be1cc59c41625ad893b2796af07b6f9a957b8f335d063bbd0a663bec4a9473a",
+    "split_manifest.json": "89d93572446396408df984162c730e6cfa6a8a85de91bedcb9fcb08845b7518e",
+    "preprocessing_config.json": "d80d888ccabe29d6272ddd100cc49962e18b3b265d410f56615386de24cad1a9"
+  },
+  "dataset_fingerprint": "a732e550962ea752fec6ca845a7a7fea4569f275708a09d332a69eed3210bf39",
+  "split_fingerprint": "a7d7f7c225eca2280ee903b7da39923d229dbb671d24bfb391bea9b1e9acb205"
+}

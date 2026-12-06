@@ -1,0 +1,16 @@
+{
+  "seed": 42,
+  "official_val_used": true,
+  "official_test_used": true,
+  "test_has_labels": true,
+  "val_documents": 120,
+  "test_documents": 120,
+  "train_gold_silver_segments": 11461,
+  "train_basic_segments": 12883,
+  "train_gold_segments": 5271,
+  "train_silver_segments": 6190,
+  "train_bronze_segments": 369,
+  "val_doc_hashes_sha256": "26fe5176b87cacf7bb3afdfac78a7fde10a2ad67b1c3556513b72c277168a134",
+  "test_doc_hashes_sha256": "62da788760490130f85dd25f52cc5bcf97c77212e7b1552f8a8cc19dba76384c",
+  "leakage_verified_zero_overlap": true
+}

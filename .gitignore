@@ -35,3 +35,7 @@ code.zip
 .idea/
 .DS_Store
 Thumbs.db
+
+# Recoverable working-tree snapshot from the independent audit
+results/audit_backup/
+results/local_pilot/audit_cohort/

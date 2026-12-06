@@ -1,0 +1,26 @@
+{
+  "arch": "char_cnn_transformer",
+  "d_model": 64,
+  "nhead": 4,
+  "enc_layers": 2,
+  "dec_layers": 2,
+  "ffn_dim": 192,
+  "dropout": 0.1,
+  "activation": "swiglu",
+  "norm_type": "rmsnorm",
+  "use_rope": true,
+  "use_diagonal_bias": true,
+  "diag_bias_init": 2.0,
+  "ctc_weight": 0.7,
+  "use_phonetic_features": false,
+  "use_word_boundaries": false,
+  "use_cnn": true,
+  "cnn_kernels": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "use_word_pooling": false,
+  "use_emission_prior": false
+}

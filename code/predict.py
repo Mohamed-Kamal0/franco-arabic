@@ -21,8 +21,10 @@ def generate_submission(
     output_csv: Path,
     device: torch.device,
     *,
+    baseline=None,
     template_csv: Path | None = None,
     batch_size: int = 32,
+    strategy: str = "autoregressive",
     beam_size: int = 4,
     length_penalty: float = 0.6,
     phonetic_rerank: float = 0.0,
@@ -30,24 +32,41 @@ def generate_submission(
 ) -> int:
     rows = list(stream_csv_rows(test_csv, require_target=False))
     ids = [r[0] for r in rows]
+    if len(set(ids)) != len(ids) or any(not i for i in ids):
+        raise ValueError("Test CSV needs unique, nonempty IDs")
     sources = [r[1] for r in rows]
-    preds = translate_documents(
-        models, tokenizer, sources, device,
-        batch_size=batch_size, beam_size=beam_size,
-        length_penalty=length_penalty, phonetic_rerank_weight=phonetic_rerank,
-        phonetic_model=phonetic_model,
-    )
+    if baseline is None:
+        preds = translate_documents(
+            models, tokenizer, sources, device,
+            strategy=strategy, batch_size=batch_size, beam_size=beam_size,
+            length_penalty=length_penalty, phonetic_rerank_weight=phonetic_rerank,
+            phonetic_model=phonetic_model,
+        )
+    else:
+        preds = baseline.transliterate_batch(sources)
+    if len(preds) != len(ids):
+        raise ValueError("Every source document requires one prediction")
     pred_map = dict(zip(ids, preds))
     output_csv.parent.mkdir(parents=True, exist_ok=True)
     tmp = output_csv.with_suffix(".partial.csv")
 
-    if template_csv and template_csv.is_file():
+    if template_csv and not template_csv.is_file():
+        raise FileNotFoundError(template_csv)
+    if template_csv:
         with template_csv.open("r", encoding="utf-8-sig", newline="") as tf:
             reader = csv.DictReader(tf)
             fields = reader.fieldnames or ["ID", "Egyptian"]
             id_col = next(c for c in fields if c.strip().casefold() == "id")
-            tgt_col = next(c for c in fields if c != id_col)
+            targets = [c for c in fields if c.strip().casefold() in ("egyptian","target","prediction","arabic")]
+            if len(targets) != 1:
+                if len(fields) != 2:
+                    raise ValueError("Template must identify the target column")
+                targets = [c for c in fields if c != id_col]
+            tgt_col = targets[0]
             template_rows = list(reader)
+            template_ids = [r[id_col] for r in template_rows]
+            if len(template_ids) != len(ids) or set(template_ids) != set(ids):
+                raise ValueError("Template and test IDs must match one to one")
         with tmp.open("w", encoding="utf-8", newline="") as out_f:
             writer = csv.DictWriter(out_f, fieldnames=fields)
             writer.writeheader()
@@ -55,7 +74,7 @@ def generate_submission(
                 k = str(tr[id_col])
                 if k not in pred_map:
                     raise ValueError(f"Template ID {k!r} missing from test CSV {test_csv}")
-                writer.writerow({id_col: k, tgt_col: pred_map[k]})
+                writer.writerow({**tr, tgt_col: pred_map[k]})
         written = len(template_rows)
     else:
         with tmp.open("w", encoding="utf-8", newline="") as out_f:
@@ -112,7 +131,7 @@ def main() -> None:
     if args.text is not None:
         out = translate_documents(
             models, tokenizer, [args.text], device,
-            batch_size=1, beam_size=beam, length_penalty=lp,
+            strategy=dec.get("strategy", "autoregressive"), batch_size=1, beam_size=beam, length_penalty=lp,
             phonetic_rerank_weight=pr, phonetic_model=phon_model,
         )[0]
         print(out, flush=True)
@@ -120,7 +139,7 @@ def main() -> None:
         n = generate_submission(
             models, tokenizer, args.test_csv, args.out, device,
             template_csv=args.template_csv, batch_size=args.batch_size,
-            beam_size=beam, length_penalty=lp, phonetic_rerank=pr,
+            strategy=dec.get("strategy", "autoregressive"), beam_size=beam, length_penalty=lp, phonetic_rerank=pr,
             phonetic_model=phon_model,
         )
         print(f"Wrote {n:,} verified predictions to {args.out}", flush=True)

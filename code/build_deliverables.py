@@ -31,10 +31,10 @@ def main() -> None:
             "generate_report.py",
             "--out",
             str(PROJECT_ROOT / "reports" / "Franco_Arabic_Complete_Project_Report.pdf"),
-            "--historical",
-            str(PROJECT_ROOT / "results" / "historical" / "historical_results.json"),
-            "--search",
-            str(PROJECT_ROOT / "results"),
+            "--local-panel-metrics",
+            str(PROJECT_ROOT / "results/local_pilot/cleaned_validation_comparison/metrics.json"),
+            "--cleaning-report",
+            str(PROJECT_ROOT / "results" / "local_pilot" / "cleaned_all_splits" / "cleaning_report.json"),
         ],
     )
     print("\nALL LOCAL DELIVERABLES BUILT AND VERIFIED SUCCESSFULLY!", flush=True)

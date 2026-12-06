@@ -1,0 +1,10 @@
+{
+  "dataset_fingerprint": "132f6153b3d3f85d82177a5c27743a9de6abc7fb98ab9ca4e89642c6503f64ad",
+  "panel_sha256": "a018c46860f8a3e3126a973b87ff8c292df91e7cbb0a2e532632648d867039dd",
+  "ranked_architectures": [
+    "char_cnn_transformer",
+    "hybrid_cnn_transformer",
+    "char_transformer"
+  ],
+  "compared_families": 4
+}

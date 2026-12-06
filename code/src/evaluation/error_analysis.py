@@ -111,7 +111,7 @@ def run_error_analysis(
             word_coverage["aligned_scored_words"] += 1
             wd = int(levenshtein_distance(rw, pw))
             f = freqs.get(xw, 0)
-            tags = ["unseen_words" if f == 0 else ("rare_words_1_3" if f <= 3 else "frequent_words")]
+            tags = ["unseen_words" if f == 0 else ("rare_words_1_3" if f <= 3 else "frequent_words")] if train_word_freq is not None else []
             if EN_RX.fullmatch(xw):
                 tags.append("english_loanwords")
             if ARABIZI_DIGIT_RX.search(xw):
@@ -188,3 +188,13 @@ def export_confusion_csv(path: Path | str, confusions: Sequence[Dict[str, Any]])
         writer.writerow(["reference_char", "predicted_char", "count"])
         for row in confusions:
             writer.writerow([repr(row["reference"]), repr(row["predicted"]), row["count"]])
+
+
+def export_predictions_csv(path: Path, records: Sequence[Dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fields = ["ID", "mode", "source", "reference", "prediction"]
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        for r in records:
+            writer.writerow(r)

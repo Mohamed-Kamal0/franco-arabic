@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 import csv
 import datetime as dt
+import json
 import math
 import os
 import re
@@ -42,8 +43,8 @@ from ..data.tokenizer import (
     PAD_ID,
     SubwordBPETokenizer,
 )
-from ..evaluation.error_analysis import export_confusion_csv, run_error_analysis
-from ..evaluation.metrics import compute_corpus_metrics
+from ..evaluation.error_analysis import export_predictions_csv, export_confusion_csv, run_error_analysis
+from ..evaluation.metrics import compute_corpus_metrics, evaluation_identity
 from ..inference.decoder import translate_documents
 from ..models.factory import build_model, count_parameters
 from ..utils.hardware import DistContext, cleanup_distributed, detect_hardware, gpu_memory_mb, setup_distributed
@@ -97,24 +98,12 @@ def _compute_aux_ctc_loss(
     tgt_ids: torch.Tensor,     # [B, T] (with BOS and EOS)
 ) -> torch.Tensor:
     """Compute auxiliary encoder CTC loss (blank=PAD_ID=0) strictly over valid target chars."""
-    # Extract encoder lengths excluding padding; extract target chars excluding BOS/EOS/PAD
-    src_lens = src_ids.ne(PAD_ID).sum(dim=1).to(dtype=torch.long)
-    target_chunks: List[torch.Tensor] = []
-    tgt_lens_list: List[int] = []
-    for row in tgt_ids:
-        valid = row[(row != PAD_ID) & (row != BOS_ID) & (row != EOS_ID)]
-        if valid.numel() == 0:
-            # Avoid 0-length target by inserting dummy valid token (will have negligible weight)
-            valid = row.new_tensor([4])
-        target_chunks.append(valid)
-        tgt_lens_list.append(int(valid.numel()))
-    flat_targets = torch.cat(target_chunks, dim=0)
-    tgt_lens = torch.tensor(tgt_lens_list, dtype=torch.long, device=src_ids.device)
-    log_probs = F.log_softmax(ctc_logits.float(), dim=-1).transpose(0, 1)  # [S, B, V]
-    loss = F.ctc_loss(log_probs, flat_targets, src_lens, tgt_lens, blank=PAD_ID, reduction="mean", zero_infinity=True)
-    if torch.isnan(loss) or torch.isinf(loss):
-        return 0.0 * ctc_logits.float().sum()
-    return loss
+    src_lens = src_ids.ne(PAD_ID).sum(dim=1)
+    chars = tgt_ids[:, 1:]
+    tgt_lens = (chars.ne(EOS_ID) & chars.ne(PAD_ID)).sum(dim=1)
+    log_probs = F.log_softmax(ctc_logits.float(), dim=-1).transpose(0, 1)
+    return F.ctc_loss(log_probs, chars.contiguous(), src_lens, tgt_lens,
+                      blank=PAD_ID, reduction="none", zero_infinity=True)
 
 
 def _write_history_csv(path: Path, history: Sequence[Dict[str, Any]]) -> None:
@@ -130,16 +119,6 @@ def _write_history_csv(path: Path, history: Sequence[Dict[str, Any]]) -> None:
         writer.writeheader()
         for row in history:
             writer.writerow(row)
-
-
-def _write_predictions_csv(path: Path, records: Sequence[Dict[str, Any]]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fields = ["ID", "mode", "source", "reference", "prediction"]
-    with path.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
-        writer.writeheader()
-        for r in records:
-            writer.writerow(r)
 
 
 @torch.inference_mode()
@@ -200,6 +179,7 @@ def _evaluate_model_on_panel(
     length_penalty: float = 0.6,
     phonetic_rerank_weight: float = 0.0,
     phonetic_model: Optional[StatisticalPhoneticModel] = None,
+    strategy: str = "autoregressive",
     use_amp: bool = False,
     amp_dtype: torch.dtype = torch.float16,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]], float]:
@@ -210,6 +190,7 @@ def _evaluate_model_on_panel(
         tokenizer,
         sources,
         device,
+        strategy=strategy,
         batch_size=batch_size,
         beam_size=beam_size,
         length_penalty=length_penalty,
@@ -241,8 +222,9 @@ def _broadcast_object(obj: Any, ctx: DistContext) -> Any:
     return box[0]
 
 
-def _gather_rng_states(ctx: DistContext) -> List[Dict[str, Any]]:
+def _gather_rng_states(ctx: DistContext, loss_sum: float, token_sum: float) -> List[Dict[str, Any]]:
     local_state = capture_rng_state(ctx.device)
+    local_state.update(loss_sum=loss_sum, token_sum=token_sum)
     if ctx.world_size <= 1:
         return [local_state]
     gathered: List[Optional[Dict[str, Any]]] = [None] * ctx.world_size
@@ -336,11 +318,13 @@ def _run_training_stage(
         if ctx.is_main:
             print(f"[{stage_name}] Resumed at epoch={start_epoch + 1}, cursor={batch_cursor}, step={global_step}, best_cer={best_val_cer:.5f}", flush=True)
 
+    if resume_state and batch_cursor and len(resume_state.get("rng_states", [])) != ctx.world_size:
+        raise ValueError("Mid-epoch resume requires the same number of ranks.")
     latest_ckpt = out_dir / "latest_checkpoint.pt"
     best_model_path = out_dir / "best_model.pt"
 
     def _save_latest(ep_idx: int, cur_idx: int) -> None:
-        rngs = _gather_rng_states(ctx)
+        rngs = _gather_rng_states(ctx, ep_loss_sum, ep_tok_sum)
         if ctx.is_main:
             save_training_checkpoint(
                 latest_ckpt,
@@ -404,12 +388,17 @@ def _run_training_stage(
             collate_fn=collate_transliteration,
             num_workers=num_workers,
             pin_memory=(ctx.device.type == "cuda"),
+            generator=torch.Generator().manual_seed(seed + ep),
         )
 
         optimizer.zero_grad(set_to_none=True)
         accum_denom = torch.zeros((), device=ctx.device, dtype=torch.float32)
         ep_loss_sum = 0.0
         ep_tok_sum = 0.0
+        if batch_cursor and resume_state:
+            prior = resume_state["rng_states"][ctx.rank]
+            ep_loss_sum = prior.get("loss_sum", 0.0)
+            ep_tok_sum = prior.get("token_sum", 0.0)
 
         pbar = tqdm(
             enumerate(loader, start=batch_cursor + 1),
@@ -431,40 +420,36 @@ def _run_training_stage(
             do_step = (cur % grad_accum == 0) or (cur == len(rank_batches))
             sync_ctx = ddp_model.no_sync() if (ctx.world_size > 1 and not do_step) else nullcontext()
 
-            with sync_ctx, torch.amp.autocast(
-                ctx.device.type, enabled=(ctx.use_amp and ctx.device.type == "cuda"), dtype=ctx.amp_dtype
-            ):
-                if ctc_weight > 0.0 and getattr(model, "ctc_head", None) is not None:
-                    logits, ctc_logits = ddp_model(src_ids, tgt_in, src_bnds, src_grps, return_ctc=True)
-                else:
-                    logits = ddp_model(src_ids, tgt_in, src_bnds, src_grps, return_ctc=False)
-                    ctc_logits = None
-
-                per_tok = F.cross_entropy(
-                    logits.reshape(-1, logits.size(-1)),
-                    tgt_out.reshape(-1),
-                    ignore_index=PAD_ID,
-                    reduction="none",
-                    label_smoothing=label_smoothing,
-                ).view_as(tgt_out)
-
-                valid_mask = tgt_out.ne(PAD_ID).float() * weights[:, None]
-                weighted_sum = (per_tok * weights[:, None]).sum()
-                batch_tok_w = valid_mask.sum()
-
-                # Scale down by nominal token budget to avoid FP16 overflow before global reduction
-                scaled_ce = weighted_sum / float(max_tokens)
-                total_loss = scaled_ce
-                if ctc_logits is not None:
-                    if weights.sum().item() > 0:
-                        ctc_loss = _compute_aux_ctc_loss(ctc_logits, src_ids, tgt_ids)
-                        # Balance aux CTC against normalized token loss
-                        total_loss = total_loss + (ctc_weight * ctc_loss * (batch_tok_w / float(max_tokens)))
+            with sync_ctx:
+                with torch.amp.autocast(
+                    ctx.device.type, enabled=(ctx.use_amp and ctx.device.type == "cuda"), dtype=ctx.amp_dtype
+                ):
+                    if ctc_weight > 0.0 and getattr(model, "ctc_head", None) is not None:
+                        logits, ctc_logits = ddp_model(src_ids, tgt_in, src_bnds, src_grps, return_ctc=True)
                     else:
-                        # Keep ctc_head attached to autograd on zero-weight DDP batches
-                        total_loss = total_loss + (0.0 * ctc_logits.sum())
+                        logits = ddp_model(src_ids, tgt_in, src_bnds, src_grps, return_ctc=False)
+                        ctc_logits = None
 
-            scaler.scale(total_loss).backward()
+                    per_tok = F.cross_entropy(
+                        logits.reshape(-1, logits.size(-1)),
+                        tgt_out.reshape(-1),
+                        ignore_index=PAD_ID,
+                        reduction="none",
+                        label_smoothing=label_smoothing,
+                    ).view_as(tgt_out)
+
+                    valid_mask = tgt_out.ne(PAD_ID).float() * weights[:, None]
+                    weighted_sum = (per_tok * weights[:, None]).sum()
+                    batch_tok_w = valid_mask.sum()
+
+                    # Scale down by nominal token budget to avoid FP16 overflow before global reduction
+                    scaled_ce = weighted_sum / float(max_tokens)
+                    total_loss = scaled_ce
+                    if ctc_logits is not None:
+                        ctc_losses = _compute_aux_ctc_loss(ctc_logits, src_ids, tgt_ids)
+                        total_loss = total_loss + ctc_weight * (ctc_losses * weights).sum() / max_tokens
+                scaler.scale(total_loss).backward()
+
             accum_denom += batch_tok_w.detach()
             ep_loss_sum += float(weighted_sum.detach().item())
             ep_tok_sum += float(batch_tok_w.detach().item())
@@ -508,25 +493,30 @@ def _run_training_stage(
             ep_loss_sum, ep_tok_sum = float(t_stats[0].item()), float(t_stats[1].item())
         train_loss = ep_loss_sum / max(ep_tok_sum, 1.0)
 
-        # Validation on rank 0 (using EMA weights if enabled)
-        if ctx.is_main:
-            orig_params: Dict[str, torch.Tensor] = {}
-            try:
-                if ema_state:
-                    for k, p in model.named_parameters():
-                        orig_params[k] = p.data
-                        p.data = ema_state[k]
-
+        orig_params = {}
+        try:
+            for k, p in model.named_parameters():
+                if k in ema_state:
+                    orig_params[k] = p.data
+                    p.data = ema_state[k]
+            metrics, _, _ = _evaluate_model_on_panel(
+                model, tokenizer, val_panel[ctx.rank::ctx.world_size], ctx.device,
+                strategy=tcfg.get("checkpoint_decoder", "autoregressive"),
+                batch_size=int(tcfg.get("eval_batch_size", 32)),
+                beam_size=int(tcfg.get("eval_beam_size", 1)),
+                length_penalty=float(tcfg.get("length_penalty", 0.6)),
+                use_amp=ctx.use_amp, amp_dtype=ctx.amp_dtype,
+            )
+            fields = ("char_edits", "ref_chars", "word_edits", "ref_words", "exact_matches", "rows")
+            counts = torch.tensor([metrics[k] for k in fields], dtype=torch.long, device=ctx.device)
+            if ctx.world_size > 1:
+                dist.all_reduce(counts)
+            ce, nc, we, nw, exact, n = counts.tolist()
+            val_metrics = dict(zip(fields, counts.tolist()))
+            val_metrics.update(CER=ce / max(1, nc), WER=we / max(1, nw), exact_match=exact / max(1, n))
+            if ctx.is_main:
                 val_loss = _compute_val_loss(
-                    model, tokenizer, val_panel, ctx.device,
-                    batch_size=int(tcfg.get("eval_batch_size", 32)),
-                    use_amp=ctx.use_amp, amp_dtype=ctx.amp_dtype,
-                )
-                val_metrics, val_records, _ = _evaluate_model_on_panel(
-                    model, tokenizer, val_panel, ctx.device,
-                    batch_size=int(tcfg.get("eval_batch_size", 32)),
-                    beam_size=int(tcfg.get("eval_beam_size", 1)),
-                    length_penalty=float(tcfg.get("length_penalty", 0.6)),
+                    model, tokenizer, val_panel, ctx.device, batch_size=int(tcfg.get("eval_batch_size", 32)),
                     use_amp=ctx.use_amp, amp_dtype=ctx.amp_dtype,
                 )
                 val_cer = float(val_metrics["CER"])
@@ -551,12 +541,12 @@ def _run_training_stage(
                     )
                 else:
                     stale_epochs += 1
-            finally:
-                if orig_params:
-                    for k, p in model.named_parameters():
-                        if k in orig_params:
-                            p.data = orig_params[k]
+        finally:
+            for k, p in model.named_parameters():
+                if k in orig_params:
+                    p.data = orig_params[k]
 
+        if ctx.is_main:
             ep_sec = round(time.monotonic() - ep_t0, 2)
             row_log = {
                 "stage": stage_name,
@@ -601,6 +591,10 @@ def run_experiment(
 ) -> Dict[str, Any]:
     """Full end-to-end training, checkpoint averaging, decoding tuning, evaluation, and standardized export."""
     t_total = time.monotonic()
+    saved_spec = Path(out_dir) / "run_spec.json"
+    if resume and saved_spec.is_file():
+        spec = json.loads(saved_spec.read_text(encoding="utf-8"))
+        mode = spec["mode"]
     cfg = apply_execution_mode(config, mode)
     if cli_overrides:
         cfg = deep_merge(cfg, cli_overrides)
@@ -610,6 +604,8 @@ def run_experiment(
     experiment_id = str(cfg.get("experiment_id", mcfg.get("arch", "experiment")))
 
     ctx = setup_distributed(force_cpu=force_cpu, amp=True)
+    tcfg["data_config"] = dict(dcfg)
+    tcfg["world_size"] = ctx.world_size
     seed = int(tcfg.get("seed", 42))
     seed_everything(seed + ctx.rank)
     out = Path(out_dir).resolve()
@@ -635,6 +631,8 @@ def run_experiment(
             use_confidence_weights=bool(dcfg.get("use_confidence_weights", False)),
         )
         val_panel = load_eval_panel(data_dir, split="val", max_rows=tcfg.get("eval_max_rows"))
+        if not val_panel or not any(r["Egyptian"] for r in val_panel):
+            raise ValueError("Validation requires labeled documents")
 
         # Word frequencies from training set ONLY (using same alignment tokenizer as error_analysis.py)
         train_word_freq: Dict[str, int] = {}
@@ -648,6 +646,10 @@ def run_experiment(
         latest_ckpt_path = out / "latest_checkpoint.pt"
         resume_state: Optional[Dict[str, Any]] = None
         init_payload: Optional[Dict[str, Any]] = None
+        if resume and not latest_ckpt_path.is_file():
+            raise FileNotFoundError(f"Resume needs the saved run folder containing {latest_ckpt_path.name}")
+        if not resume and any((out / name).exists() for name in ("best_model.pt", "latest_checkpoint.pt", "top_k_checkpoints")):
+            raise FileExistsError(f"Choose a fresh experiment folder or resume {out}")
         if resume and latest_ckpt_path.is_file():
             resume_state = torch.load(latest_ckpt_path, map_location="cpu", weights_only=False)
             verify_checkpoint_compatibility(
@@ -656,6 +658,14 @@ def run_experiment(
                 split_fingerprint=split_fp,
                 model_config=mcfg,
             )
+            previous = resume_state.get("training_config", {})
+            if resume_state.get("experiment_id") != experiment_id or resume_state.get("model_config") != mcfg:
+                raise ValueError("Resume experiment or model configuration mismatch")
+            for key in set(tcfg) | set(previous):
+                if key not in {"epochs", "checkpoint_every_steps", "patience", "num_workers"} and previous.get(key) != tcfg.get(key):
+                    raise ValueError(f"Resume training configuration mismatch: {key}")
+            if resume_state["epoch"] and not (out / "best_model.pt").is_file():
+                raise FileNotFoundError("Resume needs best_model.pt from the same saved run.")
             tokenizer = CharacterTokenizer.from_dict(resume_state["tokenizer"])
             if resume_state.get("model_config"):
                 mcfg = dict(resume_state["model_config"])
@@ -665,6 +675,8 @@ def run_experiment(
             if not init_path.is_file():
                 raise FileNotFoundError(f"Requested --init-from checkpoint does not exist: {init_path}")
             init_payload = torch.load(init_path, map_location="cpu", weights_only=False)
+            verify_checkpoint_compatibility(init_payload, dataset_fingerprint=dataset_fp,
+                                            split_fingerprint=split_fp, model_config=mcfg)
             tokenizer = CharacterTokenizer.from_dict(init_payload["tokenizer"])
             mcfg = dict(init_payload["model_config"])
             cfg["model"] = mcfg
@@ -687,8 +699,12 @@ def run_experiment(
         if ctx.is_main:
             tokenizer.save(out / "tokenizer.json")
 
+        if ctx.is_main:
+            atomic_write_json(saved_spec, {"mode": mode, "config": cfg})
         # 4. Build model + optional data-driven training augmenter
         model = build_model(mcfg, tokenizer).to(ctx.device)
+        if hasattr(model, "emissions") and resume_state is None and init_payload is None:
+            model.load_emission_prior(StatisticalPhoneticModel.load(Path(data_dir) / "phonetic_stats.json"), tokenizer)
         if resume_state is not None:
             model.load_state_dict(resume_state["model_state_dict"])
         elif init_payload is not None:
@@ -716,14 +732,10 @@ def run_experiment(
         augmenter: Optional[FrancoAugmenter] = None
         if bool(dcfg.get("augment", False)):
             aug_params = dcfg.get("augment_params", {})
-            augmenter = FrancoAugmenter.fit_from_training(
-                [r["source"] for r in train_rows],
-                [r["target"] for r in train_rows],
-                [r["quality_score"] for r in train_rows],
-                **aug_params,
-            )
+            priors = StatisticalPhoneticModel.load(Path(data_dir) / "phonetic_stats.json").word_prior
+            augmenter = FrancoAugmenter.from_word_priors(priors, **aug_params)
             if ctx.is_main:
-                print(f"Augmenter fitted on training split: {len(augmenter.variant_map):,} Franco variant groups.", flush=True)
+                print(f"Augmenter loaded frozen training priors: {len(augmenter.variant_map):,} Franco variant groups.", flush=True)
 
         history: List[Dict[str, Any]] = list(resume_state["history"]) if resume_state else []
         best_val_cer = float(resume_state["best_val_cer"]) if resume_state else float("inf")
@@ -801,31 +813,14 @@ def run_experiment(
         if ctx.is_main:
             best_path = out / "best_model.pt"
             if not best_path.is_file():
-                save_portable_model(
-                    best_path,
-                    model_state_dict=model.state_dict(),
-                    tokenizer=tokenizer,
-                    model_config=mcfg,
-                    dataset_fingerprint=dataset_fp,
-                    split_fingerprint=split_fp,
-                    experiment_id=experiment_id,
-                    val_metrics={"CER": 1.0},
-                    epoch=len(history),
-                    train_word_freq=train_word_freq,
-                )
+                raise RuntimeError("No validation-selected checkpoint exists. Inspect epochs and validation metrics.")
 
             best_model, tok_loaded, best_payload = load_portable_model(best_path, ctx.device)
             used_swa = False
 
             # Load training-only statistical phonetic model for alignment-aware N-best decoding
             phon_stats_path = Path(data_dir) / "phonetic_stats.json"
-            if phon_stats_path.is_file():
-                stat_phon_model = StatisticalPhoneticModel.load(phon_stats_path)
-            else:
-                stat_phon_model = StatisticalPhoneticModel.fit(
-                    ((r["source"], r["target"]) for r in train_rows[:30_000]),
-                    max_pairs=25_000,
-                )
+            stat_phon_model = StatisticalPhoneticModel.load(phon_stats_path)
 
             # Optional Top-K checkpoint averaging (SWA soup) verified strictly on validation
             if bool(tcfg.get("checkpoint_averaging", False)) and len(top_k_mgr.checkpoint_paths()) >= 2:
@@ -834,6 +829,7 @@ def run_experiment(
                 swa_model.load_state_dict(avg_sd)
                 swa_metrics, _, _ = _evaluate_model_on_panel(
                     swa_model, tok_loaded, val_panel, ctx.device,
+                    strategy=tcfg.get("checkpoint_decoder", "autoregressive"),
                     batch_size=int(tcfg.get("eval_batch_size", 32)),
                     beam_size=int(tcfg.get("eval_beam_size", 1)),
                     length_penalty=float(tcfg.get("length_penalty", 0.6)),
@@ -878,41 +874,29 @@ def run_experiment(
                     {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.20},
                     {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.35},
                 ]
-                best_dec_cer = float("inf")
-                for cand in candidates:
-                    m_c, _, sec_c = _evaluate_model_on_panel(
-                        best_model, tok_loaded, val_panel, ctx.device,
-                        batch_size=max(8, int(tcfg.get("eval_batch_size", 32)) // max(1, cand["beam_size"] // 2)),
-                        beam_size=cand["beam_size"],
-                        length_penalty=cand["length_penalty"],
-                        phonetic_rerank_weight=cand["phonetic_rerank_weight"],
-                        phonetic_model=stat_phon_model,
-                        use_amp=ctx.use_amp, amp_dtype=ctx.amp_dtype,
-                    )
-                    decoding_trials.append({**cand, "val_cer": m_c["CER"], "val_wer": m_c["WER"], "seconds": round(sec_c, 2)})
-                    if m_c["CER"] < best_dec_cer:
-                        best_dec_cer = m_c["CER"]
-                        best_dec = dict(cand)
             else:
                 # Compare greedy vs configured final_beam_size on validation
                 candidates = [{"beam_size": 1, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0}]
                 if best_dec["beam_size"] > 1:
                     candidates.append(best_dec)
-                best_dec_cer = float("inf")
-                for cand in candidates:
-                    m_c, _, sec_c = _evaluate_model_on_panel(
-                        best_model, tok_loaded, val_panel, ctx.device,
-                        batch_size=max(8, int(tcfg.get("eval_batch_size", 32)) // max(1, cand["beam_size"] // 2)),
-                        beam_size=cand["beam_size"],
-                        length_penalty=cand["length_penalty"],
-                        phonetic_rerank_weight=cand["phonetic_rerank_weight"],
-                        phonetic_model=stat_phon_model,
-                        use_amp=ctx.use_amp, amp_dtype=ctx.amp_dtype,
-                    )
-                    decoding_trials.append({**cand, "val_cer": m_c["CER"], "val_wer": m_c["WER"], "seconds": round(sec_c, 2)})
-                    if m_c["CER"] < best_dec_cer:
-                        best_dec_cer = m_c["CER"]
-                        best_dec = dict(cand)
+            if tcfg.get("compare_ctc_decoding", False) and getattr(best_model, "ctc_head", None) is not None:
+                candidates.append({"strategy": "ctc_greedy", "beam_size": 1, "length_penalty": 0.0, "phonetic_rerank_weight": 0.0})
+            best_dec_cer = float("inf")
+            for cand in candidates:
+                m_c, _, sec_c = _evaluate_model_on_panel(
+                    best_model, tok_loaded, val_panel, ctx.device,
+                    batch_size=max(8, int(tcfg.get("eval_batch_size", 32)) // max(1, cand["beam_size"] // 2)),
+                    strategy=cand.get("strategy", "autoregressive"),
+                    beam_size=cand["beam_size"],
+                    length_penalty=cand["length_penalty"],
+                    phonetic_rerank_weight=cand["phonetic_rerank_weight"],
+                    phonetic_model=stat_phon_model,
+                    use_amp=ctx.use_amp, amp_dtype=ctx.amp_dtype,
+                )
+                decoding_trials.append({**cand, "val_cer": m_c["CER"], "val_wer": m_c["WER"], "seconds": round(sec_c, 2)})
+                if m_c["CER"] < best_dec_cer:
+                    best_dec_cer = m_c["CER"]
+                    best_dec = dict(cand)
 
             # Final validation evaluation & full error analysis
             val_metrics, val_records, val_eval_sec = _evaluate_model_on_panel(
@@ -920,7 +904,7 @@ def run_experiment(
                 batch_size=max(8, int(tcfg.get("eval_batch_size", 32)) // max(1, best_dec["beam_size"] // 2)),
                 beam_size=best_dec["beam_size"],
                 length_penalty=best_dec["length_penalty"],
-                phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
+                strategy=best_dec.get("strategy", "autoregressive"), phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
                 phonetic_model=stat_phon_model,
                 use_amp=ctx.use_amp, amp_dtype=ctx.amp_dtype,
             )
@@ -932,13 +916,13 @@ def run_experiment(
             probe_metrics, probe_recs, _ = _evaluate_model_on_panel(
                 best_model, tok_loaded, probe_panel, ctx.device, batch_size=16,
                 beam_size=best_dec["beam_size"], length_penalty=best_dec["length_penalty"],
-                phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
+                strategy=best_dec.get("strategy", "autoregressive"), phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
                 phonetic_model=stat_phon_model,
             )
             en_probe_metrics, en_probe_recs, _ = _evaluate_model_on_panel(
                 best_model, tok_loaded, en_probe_panel, ctx.device, batch_size=16,
                 beam_size=best_dec["beam_size"], length_penalty=best_dec["length_penalty"],
-                phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
+                strategy=best_dec.get("strategy", "autoregressive"), phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
                 phonetic_model=stat_phon_model,
             )
 
@@ -952,11 +936,11 @@ def run_experiment(
                     batch_size=max(8, int(tcfg.get("eval_batch_size", 32)) // max(1, best_dec["beam_size"] // 2)),
                     beam_size=best_dec["beam_size"],
                     length_penalty=best_dec["length_penalty"],
-                    phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
+                    strategy=best_dec.get("strategy", "autoregressive"), phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
                     phonetic_model=stat_phon_model,
                     use_amp=ctx.use_amp, amp_dtype=ctx.amp_dtype,
                 )
-                _write_predictions_csv(out / "test_predictions.csv", test_records)
+                export_predictions_csv(out / "test_predictions.csv", test_records)
 
             # Update portable checkpoint with tuned decoding config, final val metrics & statistical phonetic table
             save_portable_model(
@@ -993,6 +977,7 @@ def run_experiment(
                 "decoding_config": best_dec,
                 "decoding_trials": decoding_trials,
                 "validation": val_metrics,
+                **evaluation_identity(val_panel, verified["split_manifest"]["val_documents"]),
                 "validation_slices": error_report["slices"],
                 "validation_word_slices": error_report["word_slices"],
                 "core_probes": {"metrics": probe_metrics, "examples": probe_recs},
@@ -1030,7 +1015,7 @@ def run_experiment(
             atomic_write_json(out / "error_analysis.json", error_report)
             atomic_write_json(out / "model_config.json", mcfg)
             atomic_write_json(out / "experiment_metadata.json", exp_metadata)
-            _write_predictions_csv(out / "predictions.csv", val_records)
+            export_predictions_csv(out / "predictions.csv", val_records)
             export_confusion_csv(out / "confusions.csv", error_report["top_confusions"])
 
             # Generate standardized plots if matplotlib is installed

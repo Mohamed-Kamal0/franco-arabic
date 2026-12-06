@@ -10,7 +10,7 @@ import re
 from collections import Counter, defaultdict
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from .normalization import EN_RX
+from .normalization import EN_RX, FR_RX
 from .phonetic import phonetic_word_cost, tokenize_for_alignment
 
 WORD_TOKEN_RX = re.compile(r"\b[a-zA-Z0-9']+\b")
@@ -109,6 +109,24 @@ class FrancoAugmenter:
 
         return cls(variant_map=variant_map, **kwargs)
 
+    @classmethod
+    def from_word_priors(cls, priors, **kwargs):
+        groups = defaultdict(list)
+        for word, targets in priors.items():
+            if len(word) < 3 or EN_RX.fullmatch(word) or not targets:
+                continue
+            target, prob = max(targets.items(), key=lambda item: item[1])
+            skeleton = re.sub("[aeiou]", "", word)
+            if prob >= 0.97 and len(skeleton) >= 2:
+                groups[target, skeleton].append(word)
+        variants = {}
+        for group in groups.values():
+            if len(group) > 1:
+                for word in group:
+                    others = [v for v in group if v != word]
+                    variants[word] = (others, [1.0] * len(others))
+        return cls(variant_map=variants, **kwargs)
+
     def _mutate_franco_word(self, word: str, rng: random.Random) -> str:
         low = word.lower()
         if len(low) < 3 or EN_RX.fullmatch(low) or low.isdigit():
@@ -119,6 +137,9 @@ class FrancoAugmenter:
             choices, weights = self.variant_map[low]
             chosen = rng.choices(choices, weights=weights, k=1)[0]
             return chosen.capitalize() if word[0].isupper() else chosen
+
+        if not FR_RX.search(low) or re.search(r"\d{2,}", low):
+            return word
 
         # 2. Safe Franco phonetic equivalence substitution
         if rng.random() < self.phonetic_sub_prob:

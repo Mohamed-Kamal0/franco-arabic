@@ -1,0 +1,27 @@
+{
+  "experiment_id": "00_rule_based_phonetic",
+  "model_name": "Rule-Based Phonetic Baseline (Deterministic Academic Reference)",
+  "arch": "rule_based_phonetic",
+  "arch_version": "1.0",
+  "execution_mode": "deterministic",
+  "created_utc": "2026-12-05T14:56:31.186739+00:00",
+  "dataset_fingerprint": "fd684341a11b7030ccfac765556ecbe462933be9f97960703f5116aafd5f1fd7",
+  "split_fingerprint": "66a302dd7807013c86b5e01f2c767e8febf57672a17ebbfd3937e12c87705276",
+  "hardware": {
+    "torch_version": "2.11.0+cpu",
+    "cpu_count": 12,
+    "cuda_available": false,
+    "gpu_count": 0,
+    "gpus": [],
+    "bf16_supported": false,
+    "amp_fp16_recommended": false,
+    "ddp_available": false
+  },
+  "evaluation_protocol": "raw_unicode_corpus_cer_total_edits_div_total_ref_chars",
+  "hyperparameters": {
+    "model": {
+      "arch": "rule_based_phonetic",
+      "deterministic_rules": true
+    }
+  }
+}

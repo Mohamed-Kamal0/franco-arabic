@@ -1,91 +1,35 @@
-# Franco-to-Arabic Phonetic Transliteration System
+# Egyptian Franco-to-Arabic transliteration
 
-**Cairo University — Computer Engineering Department (NLP Project, Fall 2026)**  
-**Objective:** Exceptionally accurate, dialect-preserving Egyptian Franco-to-Arabic phonetic transliteration targeting **Corpus CER < 6%** (stretch **< 4%**) using **zero external datasets or pretrained models**.
+Train and compare character-level models that write Egyptian Arabizi in Arabic script while preserving pronunciation, dialect, word order and numerical values. For example, `ana 3andy meeting` should produce «أنا عندي ميتينج». The course corpus is the only training source.
 
----
+## Which models go to Kaggle?
 
-## Core Design Highlights
+Four independent Transformers were trained locally on the same 10,000 training segments for six epochs and evaluated on all 120 frozen validation documents. The panel contains 254,629 reference characters. The three lowest-CER families form the Kaggle shortlist.
 
-1. **Targeted Statistical Phonetics in Three High-Leverage Areas (No Classical Model Bloat):**
-   - **Area 1 — Run-Once Multi-Stage Data Cleaning (`00_Advanced_Data_Cleaning.ipynb`):** Document-grouped zero-leakage splitting FIRST, alignment-aware DP multiline segmentation, lossless normalization (preserving `91.7%` Western `0-9` digits, punctuation, `ه/ة`, `ي/ى`, and hamzas), out-of-fold many-to-many probabilistic phonetic alignment (`StatisticalPhoneticModel`), semantic English translation rejection, ≥96% consensus repair, and SHA-256-locked Parquet exports + reusable `phonetic_stats.json`.
-   - **Area 2 — Controlled 4-Way Character-First Transformer Factorial (`02` & `03`):** Compares under identical backbone hyperparameters (`d_model=384`, 6+6 Pre-Norm SwiGLU RoPE + Soft Diagonal Bias + Aux CTC):
-     1. **Character Transformer** (`char_transformer`)
-     2. **Character + CNN Transformer** (`char_cnn_transformer`: Multi-Scale Conv1D `k=2,3,4,5` + sigmoid gate)
-     3. **Character + Phonetic Transformer** (`char_phonetic_transformer`: learned 4-attribute phonetic embeddings + sigmoid `GatedFeatureFusion`)
-     4. **Character + Phonetic + CNN Transformer** (`hybrid_cnn_transformer`: gated phonetic embeddings + multi-scale Conv1D)
-     *Retains ONLY components that measurably improve validation CER.*
-   - **Area 3 — Alignment-Aware Statistical Phonetic Decoding (`src/inference/decoder.py`):** Combines neural beam log-probabilities with trained many-to-many statistical phonetic alignment log-likelihood, word priors, coverage/numeric verification, and semantic-translation penalties (tuned strictly on validation CER).
-2. **Lightweight Academic Baselines (`01_BiLSTM_Attention.ipynb`):**
-   - Includes a fast, zero-parameter **Rule-Based Phonetic Baseline** (`00_rule_based_phonetic`, <5s) plus an optional BiLSTM+Attention RNN baseline (`01_bilstm_attention`) on the exact same frozen dataset — without wasting effort on standalone WFST/HMM/CRF models.
-3. **Final Optimization & Zero-Manual-Editing Academic Reporting (`04` & `05`):**
-   - `04_Best_Optimized_Model.ipynb` automatically inherits ONLY the validated winning feature flags from `winner_config.json` and scales up with augmentation, Stage-2 Gold fine-tuning, Top-K SWA averaging, and statistical phonetic beam reranking.
-   - `05_Model_Comparison_and_Ranking.ipynb` verifies dataset fingerprints, builds the full leaderboard + 4-way Transformer factorial retention table, and automatically generates the 34-chapter Arabic-RTL **`Franco_Arabic_Complete_Project_Report.pdf`**.
+| Priority | Architecture | Validation CER | WER | Independent notebook |
+|---:|---|---:|---:|---|
+| 1 | Character + CNN | 22.20% | 54.87% | [05 Character + CNN](notebooks/05_Character_CNN_Transformer.ipynb) |
+| 2 | Character + Phonetic + CNN | 22.42% | 55.15% | [06 Character + Phonetic + CNN](notebooks/06_Character_Phonetic_CNN_Transformer.ipynb) |
+| 3 | Pure Character | 23.08% | 58.14% | [03 Character](notebooks/03_Character_Transformer.ipynb) |
+| Archived | Character + Phonetic | 23.26% | 58.70% | [04 Character + Phonetic](notebooks/archive/04_Character_Phonetic_Transformer.ipynb) |
 
----
+The phonetic neural branch combines learned embeddings for digit context, digraphs, word position and character type with a frozen training-derived emission prior. CNN variants add gated parallel convolutions. All four share training, masking, tokenization and scoring code. The CPU rules and statistical backoff are separate references. Notebook 07 optimizes one selected architecture. It does not add a fourth Kaggle family.
 
-## Repository Structure
+## Run
 
-```text
-Franco_Arabic_Project/
-├── README.md
-├── KAGGLE_INSTRUCTIONS.md
-├── code.zip                          # Built from code/ via code/package_code.py
-├── notebooks/
-│   ├── 00_Advanced_Data_Cleaning.ipynb
-│   ├── 01_BiLSTM_Attention.ipynb
-│   ├── 02_Character_Transformer.ipynb
-│   ├── 03_Hybrid_CNN_Transformer.ipynb
-│   ├── 04_Best_Optimized_Model.ipynb
-│   └── 05_Model_Comparison_and_Ranking.ipynb
-├── code/
-│   ├── configs/                      # cleaning + 4 model configs with smoke/fast/pilot/recommended/max_perf modes
-│   ├── src/
-│   │   ├── data/                     # normalization, phonetic, semantic, cleaning, tokenizer, augmentation, dataset
-│   │   ├── models/                   # layers (RMSNorm/RoPE/SwiGLU/CNN/WordPool), bilstm, transformer, hybrid, factory
-│   │   ├── training/                 # checkpointing, SWA averaging, shared DDP + AMP trainer
-│   │   ├── evaluation/               # exact corpus CER/WER, Myers edit decomposition, linguistic error slices
-│   │   ├── inference/                # KV-cached beam search, phonetic reranking, ensembling, doc chunking
-│   │   ├── reporting/                # charts, fingerprint-verified comparison, 34-chapter Arabic-RTL PDF generator
-│   │   └── utils/                    # atomic I/O, hashing, Kaggle auto-discovery, seeding, hardware/DDP
-│   ├── tests/test_pipeline.py        # Comprehensive unittest + end-to-end CPU smoke suite
-│   ├── preprocess.py                 # CLI for run-once data cleaning
-│   ├── train.py                      # CLI for single-GPU / torchrun DDP training
-│   ├── evaluate.py                   # CLI for val/test & ensemble evaluation
-│   ├── predict.py                    # CLI for single sentence & verified Kaggle submission.csv
-│   ├── compare_models.py             # CLI for automatic leaderboard & charts
-│   ├── generate_report.py            # CLI for automatic 34-chapter PDF generation
-│   ├── package_code.py               # Validates code & notebooks and builds SHA-256 verified code.zip
-│   ├── build_deliverables.py         # One-command local test + code.zip + preliminary PDF builder
-│   ├── cleanup_workspace.py          # Safe backup-first legacy root archival (--dry-run default)
-│   ├── app.py                        # Interactive Streamlit Demo (Course Deliverable #4)
-│   └── requirements.txt
-├── reports/
-│   ├── WORKSPACE_INVESTIGATION.md
-│   ├── DATA_CLEANING_REPORT.md
-│   ├── EXPERIMENTAL_RESULTS.md
-│   ├── PROJECT_DISCUSSION.md
-│   ├── VERIFICATION_REPORT.md
-│   └── Franco_Arabic_Complete_Project_Report.pdf  # Auto-generated by generate_report.py / Notebook 05
-└── results/
-    ├── historical/historical_results.json         # Preserved verified Track 1 & Track 2 workspace results
-    ├── experiments/
-    └── leaderboard/
-```
+1. Import notebook 00 and attach [code.zip](code.zip) and the course CSV. Run cleaning once and save the complete output as a versioned input.
+2. Attach that snapshot and code to notebook 01 for CPU references, then to **05, 06 and 03** for the shortlisted training runs. Use the same mode and hardware for architecture comparisons.
+3. Run 08 on the resulting artifacts. Attach its selected neural configuration to 07 and train the optimized challenger. Rerun 08 with all candidates. It verifies stored predictions, ranks validation CER, and generates the PDF. Score a labeled held-out set only after freezing all choices.
 
----
+The BiLSTM and the fourth Transformer are retained in [the runnable archive](notebooks/archive/README.md). [Complete Kaggle runbook](FINAL_KAGGLE_RUNBOOK.md)
 
-## Quick Start (Local)
+## Results and reproducibility
 
-```powershell
-# 1. Install dependencies (using your Windows Python 3.11+)
-python -m pip install -r Franco_Arabic_Project\code\requirements.txt
+The optimized Character + CNN checkpoint scored **10.98% CER and 41.06% WER** on 114 cleaned validation documents. Full Kaggle training and held-out test scoring are pending.
 
-# 2. Run all 9 unit & end-to-end CPU smoke tests, build code.zip, and generate the 34-chapter PDF
-python Franco_Arabic_Project\code\build_deliverables.py
+- [Independent scientific audit](ASTRA_FINAL_REVIEW.md) and [verification evidence](reports/VERIFICATION_REPORT.md)
+- [Local leaderboard](results/leaderboard/leaderboard.md), [experimental results](reports/EXPERIMENTAL_RESULTS.md) and [academic PDF](reports/Franco_Arabic_Complete_Project_Report.pdf)
+- [Cleaning and leakage audit](reports/DATA_CLEANING_REPORT.md) and [project discussion guide](reports/PROJECT_DISCUSSION.md)
+- [Course specification](NLP-Project-F26.pdf) and [historical ledger](results/historical/historical_results.json)
 
-# 3. Launch the interactive Streamlit demo (works immediately with rule baseline or trained best_model.pt)
-python -m streamlit run Franco_Arabic_Project\code\app.py
-```
-
-For full Kaggle dual-T4 GPU execution, follow **[KAGGLE_INSTRUCTIONS.md](KAGGLE_INSTRUCTIONS.md)**.
+From the repository root, `python code/build_deliverables.py` runs the unit suite, validates and packages the notebooks, and rebuilds the PDF from the local leaderboard. With Jupyter test dependencies installed, `python code/tests/run_notebook_smoke.py` executes the notebook workflow in fresh kernels against synthetic data. To run the demo, install Streamlit and use `streamlit run code/app.py`. A portable neural checkpoint contains its character vocabulary, learned feature buffers and selected decoder.

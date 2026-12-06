@@ -1,0 +1,121 @@
+{
+  "experiment_id": "07_best_optimized_model",
+  "model_name": "Final Optimized Model (Augmentation + Confidence Weighting + Gold Fine-Tuning + SWA + Phonetic Reranking)",
+  "arch": "char_cnn_transformer",
+  "arch_version": "2.0",
+  "execution_mode": "refinement_pilot",
+  "created_utc": "2026-12-05T15:27:44.951018+00:00",
+  "dataset_fingerprint": "132f6153b3d3f85d82177a5c27743a9de6abc7fb98ab9ca4e89642c6503f64ad",
+  "split_fingerprint": "66a302dd7807013c86b5e01f2c767e8febf57672a17ebbfd3937e12c87705276",
+  "seed": 42,
+  "hardware": {
+    "torch_version": "2.14.1+cu126",
+    "cpu_count": 12,
+    "cuda_available": true,
+    "gpu_count": 1,
+    "gpus": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce GTX 1650",
+        "total_memory_gb": 4.0,
+        "compute_capability": "7.5"
+      }
+    ],
+    "bf16_supported": true,
+    "amp_fp16_recommended": true,
+    "ddp_available": false
+  },
+  "world_size": 1,
+  "amp_used": true,
+  "amp_dtype": "torch.float16",
+  "evaluation_protocol": "raw_unicode_corpus_cer_total_edits_div_total_ref_chars",
+  "hyperparameters": {
+    "data": {
+      "variant": "gold_silver",
+      "use_confidence_weights": true,
+      "tokenizer": "char",
+      "lowercase_source": false,
+      "augment": true,
+      "augment_params": {
+        "word_swap_prob": 0.12,
+        "phonetic_sub_prob": 0.05,
+        "vowel_drop_prob": 0.04,
+        "clitic_jitter_prob": 0.1,
+        "case_jitter_prob": 0.15
+      },
+      "max_rows": 24000
+    },
+    "model": {
+      "arch": "char_cnn_transformer",
+      "d_model": 64,
+      "nhead": 4,
+      "enc_layers": 2,
+      "dec_layers": 2,
+      "ffn_dim": 192,
+      "dropout": 0.1,
+      "activation": "swiglu",
+      "norm_type": "rmsnorm",
+      "use_rope": true,
+      "use_diagonal_bias": true,
+      "diag_bias_init": 2.0,
+      "ctc_weight": 0.7,
+      "use_phonetic_features": false,
+      "use_word_boundaries": false,
+      "use_cnn": true,
+      "cnn_kernels": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "use_word_pooling": false,
+      "use_emission_prior": false
+    },
+    "training": {
+      "epochs": 8,
+      "lr": 0.0015,
+      "weight_decay": 0.01,
+      "scheduler": "cosine",
+      "warmup_ratio": 0.06,
+      "min_lr_ratio": 0.05,
+      "label_smoothing": 0.05,
+      "grad_clip": 1.0,
+      "max_batch_size": 48,
+      "max_tokens": 3072,
+      "grad_accum": 1,
+      "patience": 3,
+      "ema_decay": 0.98,
+      "curriculum": false,
+      "checkpoint_every_steps": 100,
+      "keep_top_k": 3,
+      "checkpoint_averaging": true,
+      "gold_finetune_epochs": 2,
+      "gold_finetune_lr": 0.00015,
+      "eval_batch_size": 48,
+      "eval_beam_size": 1,
+      "final_beam_size": 1,
+      "length_penalty": 0.6,
+      "tune_decoding_on_val": false,
+      "compare_ctc_decoding": true,
+      "phonetic_rerank_weight": 0.15,
+      "seed": 42,
+      "checkpoint_decoder": "ctc_greedy",
+      "data_config": {
+        "variant": "gold_silver",
+        "use_confidence_weights": true,
+        "tokenizer": "char",
+        "lowercase_source": false,
+        "augment": true,
+        "augment_params": {
+          "word_swap_prob": 0.12,
+          "phonetic_sub_prob": 0.05,
+          "vowel_drop_prob": 0.04,
+          "clitic_jitter_prob": 0.1,
+          "case_jitter_prob": 0.15
+        },
+        "max_rows": 24000
+      },
+      "world_size": 1
+    }
+  }
+}

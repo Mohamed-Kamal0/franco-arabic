@@ -1,0 +1,15 @@
+{
+  "arch": "char_transformer",
+  "d_model": 64,
+  "nhead": 4,
+  "enc_layers": 2,
+  "dec_layers": 2,
+  "ffn_dim": 192,
+  "dropout": 0.1,
+  "activation": "swiglu",
+  "norm_type": "rmsnorm",
+  "use_rope": true,
+  "use_diagonal_bias": true,
+  "diag_bias_init": 0.25,
+  "ctc_weight": 0.1
+}

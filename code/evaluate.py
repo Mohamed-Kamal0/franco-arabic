@@ -10,7 +10,7 @@ import torch
 
 from src.data.dataset import load_eval_panel, verify_cleaned_dataset
 from src.data.statistical_phonetics import StatisticalPhoneticModel
-from src.evaluation.error_analysis import export_confusion_csv, run_error_analysis
+from src.evaluation.error_analysis import export_confusion_csv, export_predictions_csv, run_error_analysis
 from src.inference.decoder import translate_documents
 from src.training.checkpoint import load_portable_model
 from src.utils.io import atomic_write_json, discover_cleaned_dataset
@@ -26,6 +26,7 @@ def main() -> None:
     parser.add_argument("--length-penalty", type=float, default=None, help="Length penalty alpha")
     parser.add_argument("--phonetic-rerank", type=float, default=None, help="Phonetic consistency rerank weight")
     parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--strategy", choices=("autoregressive", "ctc_greedy"))
     parser.add_argument("--cpu", action="store_true")
     args = parser.parse_args()
 
@@ -33,11 +34,15 @@ def main() -> None:
     verified = verify_cleaned_dataset(data_dir)
     device = torch.device("cpu" if args.cpu or not torch.cuda.is_available() else "cuda")
 
+    if args.split == "test" and not verified["split_manifest"].get("test_has_labels"):
+        raise ValueError("Hidden test has no references. Use predict.py to create a submission.")
     models = []
     tokenizer = None
     first_payload = None
     for mp in args.models:
         m, tok, payload = load_portable_model(mp, device)
+        if any(payload.get(k) != verified["fingerprint"][k] for k in ("dataset_fingerprint", "split_fingerprint")):
+            raise ValueError(f"Checkpoint and evaluation snapshot differ: {mp}")
         if tokenizer is None:
             tokenizer = tok
             first_payload = payload
@@ -62,7 +67,7 @@ def main() -> None:
     t0 = time.monotonic()
     preds = translate_documents(
         models, tokenizer, [r["Franco"] for r in panel], device,
-        batch_size=args.batch_size, beam_size=beam, length_penalty=lp,
+        strategy=args.strategy or dec_cfg.get("strategy", "autoregressive"), batch_size=args.batch_size, beam_size=beam, length_penalty=lp,
         phonetic_rerank_weight=pr, phonetic_model=phon_model,
     )
     elapsed = time.monotonic() - t0
@@ -78,11 +83,12 @@ def main() -> None:
             "split": args.split,
             "checkpoints": [str(p) for p in args.models],
             "dataset_fingerprint": verified["fingerprint"]["dataset_fingerprint"],
-            "decoding": {"beam_size": beam, "length_penalty": lp, "phonetic_rerank_weight": pr},
+            "decoding": {"strategy": args.strategy or dec_cfg.get("strategy", "autoregressive"), "beam_size": beam, "length_penalty": lp, "phonetic_rerank_weight": pr},
             "elapsed_seconds": round(elapsed, 3),
             **analysis,
         },
     )
+    export_predictions_csv(args.out / f"{args.split}_predictions.csv", records)
     export_confusion_csv(args.out / f"{args.split}_confusions.csv", analysis["top_confusions"])
     print(json.dumps(analysis["overall"], indent=2, ensure_ascii=False), flush=True)
 

@@ -1,0 +1,548 @@
+{
+  "overall": {
+    "rows": 120,
+    "char_edits": 59218,
+    "ref_chars": 254629,
+    "word_edits": 25161,
+    "ref_words": 42866,
+    "exact_matches": 0,
+    "CER": 0.232565811435461,
+    "WER": 0.5869686931367517,
+    "exact_match": 0.0,
+    "insertions": 7092,
+    "deletions": 28754,
+    "substitutions": 23372,
+    "insertion_rate": 0.027852287052927985,
+    "deletion_rate": 0.11292507923292319,
+    "substitution_rate": 0.09178844514960982
+  },
+  "edit_categories": {
+    "heh_teh_marbuta_edits": 4858,
+    "vowel_letter_edits": 23737,
+    "hamza_edits": 3979,
+    "whitespace_edits": 4021,
+    "punctuation_edits": 873,
+    "digit_script_edits": 863
+  },
+  "slices": {
+    "contains_digraphs": {
+      "rows": 116,
+      "char_edits": 51720,
+      "ref_chars": 244418,
+      "word_edits": 23587,
+      "ref_words": 41294,
+      "exact_matches": 0,
+      "CER": 0.21160470996407793,
+      "WER": 0.5711967840364217,
+      "exact_match": 0.0
+    },
+    "contains_franco_digits": {
+      "rows": 118,
+      "char_edits": 58369,
+      "ref_chars": 253386,
+      "word_edits": 24967,
+      "ref_words": 42669,
+      "exact_matches": 0,
+      "CER": 0.23035605755645536,
+      "WER": 0.5851320630902997,
+      "exact_match": 0.0
+    },
+    "length_long": {
+      "rows": 119,
+      "char_edits": 59215,
+      "ref_chars": 254608,
+      "word_edits": 25160,
+      "ref_words": 42862,
+      "exact_matches": 0,
+      "CER": 0.23257321058254257,
+      "WER": 0.5870001399841351,
+      "exact_match": 0.0
+    },
+    "length_short": {
+      "rows": 1,
+      "char_edits": 3,
+      "ref_chars": 21,
+      "word_edits": 1,
+      "ref_words": 4,
+      "exact_matches": 0,
+      "CER": 0.14285714285714285,
+      "WER": 0.25,
+      "exact_match": 0.0
+    },
+    "mode_franco": {
+      "rows": 89,
+      "char_edits": 35431,
+      "ref_chars": 175639,
+      "word_edits": 16702,
+      "ref_words": 29701,
+      "exact_matches": 0,
+      "CER": 0.20172626808396768,
+      "WER": 0.5623379684185718,
+      "exact_match": 0.0
+    },
+    "mode_mixed": {
+      "rows": 28,
+      "char_edits": 19219,
+      "ref_chars": 72739,
+      "word_edits": 7467,
+      "ref_words": 12184,
+      "exact_matches": 0,
+      "CER": 0.2642186447435351,
+      "WER": 0.6128529218647406,
+      "exact_match": 0.0
+    },
+    "mode_unknown": {
+      "rows": 3,
+      "char_edits": 4568,
+      "ref_chars": 6251,
+      "word_edits": 992,
+      "ref_words": 981,
+      "exact_matches": 0,
+      "CER": 0.7307630779075348,
+      "WER": 1.0112130479102956,
+      "exact_match": 0.0
+    },
+    "ref_quality_gold": {
+      "rows": 106,
+      "char_edits": 36151,
+      "ref_chars": 207514,
+      "word_edits": 18776,
+      "ref_words": 35228,
+      "exact_matches": 0,
+      "CER": 0.17420993282380948,
+      "WER": 0.5329851254683774,
+      "exact_match": 0.0
+    },
+    "ref_quality_noisy_or_hard": {
+      "rows": 4,
+      "char_edits": 7498,
+      "ref_chars": 10211,
+      "word_edits": 1574,
+      "ref_words": 1572,
+      "exact_matches": 0,
+      "CER": 0.7343061404367839,
+      "WER": 1.0012722646310432,
+      "exact_match": 0.0
+    },
+    "ref_quality_silver": {
+      "rows": 10,
+      "char_edits": 15569,
+      "ref_chars": 36904,
+      "word_edits": 4811,
+      "ref_words": 6066,
+      "exact_matches": 0,
+      "CER": 0.4218783871667028,
+      "WER": 0.7931091328717441,
+      "exact_match": 0.0
+    }
+  },
+  "word_slices": {
+    "ambiguous_phonetic_words": {
+      "tokens": 33873,
+      "edits": 31178,
+      "chars": 165909,
+      "CER": 0.18792229475194233,
+      "exact_word_accuracy": 0.47610191007587166
+    },
+    "digraph_words": {
+      "tokens": 4931,
+      "edits": 5835,
+      "chars": 26880,
+      "CER": 0.21707589285714285,
+      "exact_word_accuracy": 0.40093287365645913
+    },
+    "english_loanwords": {
+      "tokens": 39,
+      "edits": 88,
+      "chars": 205,
+      "CER": 0.4292682926829268,
+      "exact_word_accuracy": 0.1282051282051282
+    },
+    "franco_digit_words": {
+      "tokens": 12224,
+      "edits": 13567,
+      "chars": 64196,
+      "CER": 0.21133715496292604,
+      "exact_word_accuracy": 0.3986420157068063
+    },
+    "frequent_words": {
+      "tokens": 19667,
+      "edits": 11370,
+      "chars": 77594,
+      "CER": 0.14653194834652164,
+      "exact_word_accuracy": 0.6369044592464534
+    },
+    "rare_words_1_3": {
+      "tokens": 5039,
+      "edits": 5304,
+      "chars": 27936,
+      "CER": 0.18986254295532645,
+      "exact_word_accuracy": 0.3480849374875967
+    },
+    "unseen_words": {
+      "tokens": 10289,
+      "edits": 14846,
+      "chars": 63519,
+      "CER": 0.23372534202364648,
+      "exact_word_accuracy": 0.27174652541549227
+    }
+  },
+  "word_alignment_coverage": {
+    "total_source_words": 41221,
+    "aligned_scored_words": 34995
+  },
+  "top_confusions": [
+    {
+      "reference": "ا",
+      "predicted": "",
+      "count": 6766
+    },
+    {
+      "reference": "",
+      "predicted": "ا",
+      "count": 3059
+    },
+    {
+      "reference": " ",
+      "predicted": "",
+      "count": 2486
+    },
+    {
+      "reference": "ل",
+      "predicted": "",
+      "count": 2417
+    },
+    {
+      "reference": "ي",
+      "predicted": "",
+      "count": 2236
+    },
+    {
+      "reference": "و",
+      "predicted": "",
+      "count": 1294
+    },
+    {
+      "reference": "م",
+      "predicted": "",
+      "count": 1287
+    },
+    {
+      "reference": "ط",
+      "predicted": "ت",
+      "count": 1127
+    },
+    {
+      "reference": "ت",
+      "predicted": "",
+      "count": 992
+    },
+    {
+      "reference": "ص",
+      "predicted": "س",
+      "count": 868
+    },
+    {
+      "reference": "ض",
+      "predicted": "د",
+      "count": 791
+    },
+    {
+      "reference": "ن",
+      "predicted": "",
+      "count": 750
+    },
+    {
+      "reference": "ب",
+      "predicted": "",
+      "count": 733
+    },
+    {
+      "reference": "ر",
+      "predicted": "",
+      "count": 663
+    },
+    {
+      "reference": "",
+      "predicted": "ي",
+      "count": 634
+    },
+    {
+      "reference": "ة",
+      "predicted": "",
+      "count": 607
+    },
+    {
+      "reference": "ع",
+      "predicted": "",
+      "count": 603
+    },
+    {
+      "reference": "ه",
+      "predicted": "",
+      "count": 524
+    },
+    {
+      "reference": "د",
+      "predicted": "",
+      "count": 517
+    },
+    {
+      "reference": "س",
+      "predicted": "",
+      "count": 506
+    },
+    {
+      "reference": "ا",
+      "predicted": "ة",
+      "count": 496
+    },
+    {
+      "reference": "",
+      "predicted": "و",
+      "count": 488
+    },
+    {
+      "reference": "أ",
+      "predicted": "",
+      "count": 487
+    },
+    {
+      "reference": "ك",
+      "predicted": "",
+      "count": 459
+    },
+    {
+      "reference": "ف",
+      "predicted": "",
+      "count": 445
+    },
+    {
+      "reference": "ق",
+      "predicted": "",
+      "count": 440
+    },
+    {
+      "reference": "ة",
+      "predicted": "ت",
+      "count": 362
+    },
+    {
+      "reference": "ح",
+      "predicted": "",
+      "count": 355
+    },
+    {
+      "reference": "ط",
+      "predicted": "",
+      "count": 335
+    },
+    {
+      "reference": "ج",
+      "predicted": "",
+      "count": 320
+    },
+    {
+      "reference": "أ",
+      "predicted": "ق",
+      "count": 311
+    },
+    {
+      "reference": "",
+      "predicted": " ",
+      "count": 310
+    },
+    {
+      "reference": "إ",
+      "predicted": "",
+      "count": 295
+    },
+    {
+      "reference": "ى",
+      "predicted": "ة",
+      "count": 277
+    },
+    {
+      "reference": "",
+      "predicted": "ت",
+      "count": 265
+    },
+    {
+      "reference": "ص",
+      "predicted": "",
+      "count": 256
+    },
+    {
+      "reference": "ا",
+      "predicted": "ي",
+      "count": 241
+    },
+    {
+      "reference": "ض",
+      "predicted": "",
+      "count": 241
+    },
+    {
+      "reference": "ش",
+      "predicted": "",
+      "count": 225
+    },
+    {
+      "reference": "ئ",
+      "predicted": "ق",
+      "count": 223
+    }
+  ],
+  "worst_examples": [
+    {
+      "ID": "502812",
+      "mode": "mixed",
+      "edits": 2946,
+      "ref_chars": 5318,
+      "row_cer": 0.554,
+      "source": "dalel mo3allem makhtabar bahr elnogom!\nelmoqatafat eltalyet men dalel mo3allem makhtabar bahr elnogom heya moqadema akbar w akter tafseela lesaaat men elmofta7a welta3alem weleste7'raar elly bet7asal mesh bas fel dalel elmo3allem elshamel elly men 34 saf7a welly hateb2a metwasa 3ala kol qayed magmo3",
+      "reference": "دليل معلم مختبر بحر النجوم!\nالمقتطفات التالية من دليل معلم مختبر بحر النجوم هي مقدمة أكبر وأكثر تفصيلاً لساعات من المتعة والتعلم والاستكشاف التي تحدث ليس فقط في دليل المعلم الشامل المكون من 34 صفحة والذي سيتم إرساله إلى كل قائد مجموعة، ولكن أيضًا على متن السفينة خلال تجربة مختبر بحر النجوم بأكملها! ",
+      "prediction": "دلل معلم مختبر بحر النوجوم!\nالمقاتفات التلية من دلل معلم مختبر بهر النوجوم هي مقادمة أكبار وأكتر تفسيلة لسات من المفتحة والتعالم والستحرار اللي بتحصال مش بس في دل المعالم الشمل اللي من 34 سفحة واللي تبقة متواسة على كل قيد مجموعة، بس كمان على المركب عير الرحلة كلها! لما يوسل الحجز المتقكد، بهر النوجو"
+    },
+    {
+      "ID": "133855",
+      "mode": "mixed",
+      "edits": 2930,
+      "ref_chars": 3960,
+      "row_cer": 0.7399,
+      "source": "استخدم زر Tab وأزرار الأسهم لفوق ولتحت عشان تختار عناصر القائمة.\nتقنيات علوم الإدارة في الموارد المائية. أنظمة الموارد المائية والسدود والخزانات وهندسة الأنهار والترميم والنمذجة.\nالمية عنصر أساسي لكل أشكال الحياة. في المادة دي، هنلقي نظرة على المية السطحية والجوفية، والـsupply والـdemand، خصوصًا فيم",
+      "reference": "استخدم زر Tab وأزرار الأسهم لأعلى ولأسفل لاختيار عناصر القائمة.\nتقنيات علوم الإدارة في الموارد المائية. أنظمة الموارد المائية والسدود والخزانات وهندسة الأنهار والترميم والنمذجة.\nالماء عنصر أساسي لكل أشكال الحياة. في هذه المادة، حنلقي نظرة على المياه السطحية والجوفية، جانب العرض والطلب، خصوصًا فيما ي",
+      "prediction": "أوري 0ي تاب بنري ي ي ني ني وي ني يوي.\nأنري ني ينري ي يني نري . ني يري ي و يري يني يني ني نيري .\nأوي ن ي ي ي ي. أي 0ري ي 0ي ي ي ي ينري يري يسوبلي وديماند أي ي ي ني ني ني ير ني يري نري ي ( وي ن ي يرني ) يني. أني 0ني ي 0ني ي 0ي ي ي نر ني ي و نيري يني ني ني ي ني ي ني ي ني. أني 0ني ني ني ي يري ينر ي ي ير"
+    },
+    {
+      "ID": "229659",
+      "mode": "franco",
+      "edits": 2913,
+      "ref_chars": 5239,
+      "row_cer": 0.556,
+      "source": "1. Elghoos welghtos men elwaseel elgameela lefahm tanawo3 mohaytena we hecheyet'ha. Bema en elkol beye7tag menasba matet'3arar fel 3omr, wesowar ray2a we a7'bar madh'hala, fa 7na mosh dayman ben7'tem bekeefya 7efz elsha3'ab elmorjana wel an6ema elbe2eya ele mafeha.\n\nHena ba3d elnasayeh 3an ma momken",
+      "reference": "الغوص والغطس من الوسائل القيمة لفهم تنوع محيطاتنا وهشاشتها. بينما يحتاج الجميع إلى مناسبة لا تتكرر في العمر، وصور رائعة وأحداث مذهلة، فإننا لا نهتم دائمًا بكيفية الحفاظ على الشعاب المرجانية والأنظمة البيئية التي يجب أن نراها بأنفسنا.\n\nهنا بعض النصائح حول ما يمكنك القيام به للمساعدة في حماية شعابنا ا",
+      "prediction": "1. الغوس والغتوس من الوسيل الجميلة لفهم تنوع مهايتنا وهشيتها. بيما إن الكل بيحتج مناسبة متتعرار في عمر، وسور ريقة وأحبار مدهالة، فه حنا مش ديمان بنحتم بكيفية حفز الشعب المرجانة والأنطمة البقية المفيها.\n\nهنا بعد النساية عن ما ممكن تعملا لمسعدت حماية شعبنا المرجانة والحاية البحرية والمهاية.\n\n2. يبدة ك"
+    },
+    {
+      "ID": "288318",
+      "mode": "unknown",
+      "edits": 2594,
+      "ref_chars": 3547,
+      "row_cer": 0.7313,
+      "source": "بولندا ودول البلطيق\nالمصادر: دراسات مكتبة الكونجرس القطرية؛ كتاب حقائق العالم لوكالة المخابرات المركزية\nفي مناسبات عديدة بعد منتصف عام 1989، أظهرت الحكومة البولندية تعاطفاً مع حركة الاستقلال الليتوانية المتزايدة. بعد إعلان ليتوانيا الاستقلال في مارس 1990، كان عضو مجلس الشيوخ البولندي هو أول ممثل حكو",
+      "reference": "بولندا ودول البلطيق\nالمصادر: دراسات مكتبة الكونجرس القطرية؛ كتاب حقائق العالم لوكالة المخابرات المركزية\nفي مناسبات عديدة بعد منتصف عام 1989، أظهرت الحكومة البولندية تعاطفًا مع حركة الاستقلال الليتوانية المتزايدة. بعد إعلان ليتوانيا الاستقلال في مارس 1990، كان عضو مجلس الشيوخ البولندي هو أول ممثل حكو",
+      "prediction": "اوي ني يوري\nأنري: ني ي يني ني ني ي ني ني ونوي ي \nأي 0ن ي ي ي ي 19891 ي نري ني و ي ي يني يني ني . أي 0نوي نينري يري ي ني 190 ي ي ي يوي وي ي ي ي ني ني ني نيري ي ي . اي 0ني ي0 ي0 0ي ي يني يري ي ي وي ي ي ني ني ي نري ي نير 1910 0ي يري ي ني نيني ن ني ني يني ني ي ني ي ني أوري ي ي ني ي يري ي ني (كسكي).\nأي 0"
+    },
+    {
+      "ID": "268553",
+      "mode": "franco",
+      "edits": 2092,
+      "ref_chars": 4589,
+      "row_cer": 0.4559,
+      "source": "Fe 7'yat me7'at mn el-ekhtelaafat fe ta3reefat kol msTla7 (3la sbeel el-meTHal, el-ghabaat, el-tshgeer, e3aada el-tshgeer, we ezaala el-ghabaat - 2onzor Lound, 1999, 2000) we elly leha 3laqa be tanfeeth el-maada 3.3 mn Brotokol Kyoto (2onzor el-2aqsaam 2.2.2 we 2.2.3 llnqaashaat 3n el-5yaarat). Dera",
+      "reference": "فيه مئات من الاختلافات في تعريفات كل مصطلح (على سبيل المثال، الغابات، التشجير، إعادة التشجير، وإزالة الغابات - انظر لوند، 1999، 2000) والتي لها علاقة بتنفيذ المادة 3.3 من بروتوكول كيوتو (انظر الأقسام 2.2.2 و2.2.3 للمناقشات حول الخيارات). دراسة آثار كل اختلاف لن تكون مفيدة؛ النتيجة ستكون مزيد من الار",
+      "prediction": "في حيات محات من الاختلفات في تعريفات كل مستلح (على سبيل المثال، الغبات، التشجير، إعادة التشجير، وإزالة الغبات - أنظور لوند، 19، 20) واللي ها علاقة بتنفيث المادة 3.3 من بروتكول كيوته (قنظور الققسام 2.2.2 و2.2.3 للقاشات عن الخيارات). دراسة قسار كل اختلف مش هتكون مفيدة؛ الناتيجة هتكون مزيد من الارتبك، "
+    },
+    {
+      "ID": "66125",
+      "mode": "franco",
+      "edits": 2012,
+      "ref_chars": 4926,
+      "row_cer": 0.4084,
+      "source": "1. Bmgrd ma tmars aw t3mel 3la wagb bnya elbyanaat aw wagb el5warzmya, 6ab2ha 3la lghat elbrmga elmfadla ldk.\n2. 3aref en bnya elbyanaat w el5warzmya de elmfrod tkon lghat ghyr msdda.\n3. n2ta mhma lwagb bnya elbyanaat w elmos3da fe wagb el5warzmya:-\n4. asaseyat wagb bnya elbyanaat w wagb el5warzmya.",
+      "reference": "بمجرد ما تمارس أو تعمل على واجب بنية البيانات أو واجب الخوارزمية، طبقها على لغة البرمجة المفضلة لديك.\nاعرف إن بنية البيانات والخوارزمية دي المفروض تكون لغة غير مصدقة.\nنقطة مهمة لواجب بنية البيانات والمساعدة في واجب الخوارزمية:-\nأساسيات واجب بنية البيانات وواجب الخوارزمية.\nخوارزميات الترتيب -\nالترتيب",
+      "prediction": "1. بمجرد ما تمارس أو تعمل على واجب بنية البيانات أو واجب الخورزمية، ابقها على لغات البرمجة المفادلة لدك.\n2. عريف إن بنية البيانات والخوارزمية دي المفرود تكون لغات غير مسدة.\n3. نقتة مهما لواجب بنية البيانات والمسعدة في واجب الخورزمية:-\n4. أساسيات واجب بنية البيانات واجب الخورزمية.\n5. خوارزميات الترتي"
+    },
+    {
+      "ID": "181314",
+      "mode": "mixed",
+      "edits": 1754,
+      "ref_chars": 3657,
+      "row_cer": 0.4796,
+      "source": "Elba7th yektashf en el-maddad el-7ayawi mken ysa3ed fe 3elaag e6terab ta3ati el-kohol\nGhet el-etessal: Suzanna Cisneros, suzanna.cisneros@ttuhsc.edu\nKshef el-ba7th 3an estekhdam gedid ledwa2 rasikh k3elaag lemoshkela se7eya 2adima. 7ayth yet3amel akthar el-amrekeen el-mashrobat el-kholeya, laken lel",
+      "reference": "البحث يكتشف أن المضاد الحيوي قد يساعد في علاج اضطراب تعاطي الكحول\nجهة الاتصال: سوزانا سيسنيروس، suzanna.cisneros@ttuhsc.edu\nكشف البحث عن استخدام جديد لدواء راسخ كعلاج لمشكلة صحية قديمة. حيث يتناول معظم الأمريكيين المشروبات الكحولية، ولكن للأسف، يكافح الكثيرون ما يصفه الأطباء الآن باضطراب تعاطي الكحو",
+      "prediction": "البحث يكتشف إن المدد الحياوي مكن يسعد في علاج اطترب تعاتي الكهل\nغت الاتسال: سوزانا كيسنروس، سوزانا.كيسنروسوتهسك.إدو\nكشف البحث عان استخدام جديد لدواق رسخ كعلاج لمشكلة سحية قديمة. حايث يتعمل أكثار الأمركين المشروبات الخلية، لكن للأسف، يكافح الكتير منهم ما يوسفوه الأتباق دلواقتي باطترب تعاتي الكهل (أود"
+    },
+    {
+      "ID": "86407",
+      "mode": "franco",
+      "edits": 1609,
+      "ref_chars": 4702,
+      "row_cer": 0.3422,
+      "source": "Mmeezat 5warzmeyat elta3lem elally fe sana 2022\n\nelta3lem elally howa derasa barameg elcomputer elly bet2dar tet3alem men 3'eer ma tekon mbramga beshra7. 2ahna delwa2ty fe 3asr elalat elly bet2dar tet3alem men elbeyanaty, w tet5ad kararate bmo2stawa me3en men elest2lalyya, w bt7asan ma3a el5ebra. 5w",
+      "reference": "مميزات خوارزميات التعلم الآلي في سنة 2022\nالتعلم الآلي هو دراسة برامج الكمبيوتر اللي بتقدر تتعلم من غير ما تكون مبرمجة بشكل صريح. احنا دلوقتي في عصر الآلات اللي بتقدر تتعلم من البيانات، وتاخد قرارات بمستوى معين من الاستقلالية، وتتحسن مع الخبرة. خوارزميات التعلم الآلي بتسمح للشركات باستغلال فرص غير م",
+      "prediction": "ميزات خوارزميات التعلم الألي ي سانا 202\n\nالتعلم اللي هو دراسة برامج الكومبوتر اللي بتقدر تتعالم من عير ما تكون مبرامجة بشرح. قهنا دلواقتي في عصر الألات اللي بتقدار تتعالم من البياناتي، وتتخد كرارات بمقستوة معن من الستقلالية، وبتحسان معى الخبرة. خوارزميات التعلم الألي بتسمح للشركات بقستل فورسة غير مس"
+    },
+    {
+      "ID": "12339",
+      "mode": "franco",
+      "edits": 1589,
+      "ref_chars": 4525,
+      "row_cer": 0.3512,
+      "source": "Ma3 zeiada sh3beya el-deragat el-morta6ita bel-fezeia bshkel thaabit sana wara sana, ba2a mohim delwa2ty aktr mn ay wa2t fat en el-madares ta3mel a2saa majhood 3shan te7'addar el-talaab lewa7ed mn as3ab kheyarat el-deragat. Fa el-so2al howa eh elly el-mesta2wa el-motaqaddem fe el-fezeia y7'a22oh fe ",
+      "reference": "مع زيادة شعبية الدرجات المرتبطة بالفيزياء بشكل ثابت سنة بعد سنة، بقى مهم دلوقتي أكتر من أي وقت فات إن المدارس تعمل أقصى مجهود عشان تحضر الطلاب لواحد من أصعب خيارات الدرجات. فالسؤال هو إيه اللي المفروض المستوى المتقدم في الفيزياء يحققه في الموضوع ده؟ ده ممكن ينقسم لجزئين أساسيين؛ أولًا إنشاء مستوى قو",
+      "prediction": "مع زيادة شعبية الدرجات المرتطتة بالفيزية بشكل ثبيت سنا ورة سنا، بقى مهم دلواقتي أكتر من أي وقت فات إن المدارس تعمل أقساة مجهود عشان تحدر التلاب لواحد من أسعب خيارات الدراجات. فه السقل هو إه الليالمستقوة المتقدم في الفيزية يحقه في الموضوع ده؟ ده ممكن ينتقسم لجزئين أساسين؛ أولان إنشاء مستوة جوي من الف"
+    },
+    {
+      "ID": "369832",
+      "mode": "mixed",
+      "edits": 1375,
+      "ref_chars": 4028,
+      "row_cer": 0.3414,
+      "source": "2azay el-mra7el el-talta mn tajareb el-laqa7 mo3akkada?\n\n2eh fel-2akhbar:\nMa3 e3lan game3et 2oksford w shareket 2astrazineeka est2naf tajareb laqa7 COVID-19, ezay hetetm morakaba el-3amleya di le-daman el-salamah?\nEl-manhag el-darsy el-mashmool: GS 3: el-se7a: el-2amrad: el-laqa7\nLa2gel el-emte7an e",
+      "reference": "اختبارات وتجارب اللقاح | أسترازينيكا\nليه المرحلة التالتة من تجارب اللقاح معقدة؟\nليه في الأخبار:\nمع إعلان جامعة أكسفورد وشركة أسترازينيكا استئناف تجارب لقاح كوفيد-19، إزاي هتتم مراقبة العملية دي لضمان السلامة؟\nالمنهج الدراسي المشمول: GS 3: الصحة: الأمراض: اللقاح\nلأجل الامتحان التمهيدي، مر على كل مراح",
+      "prediction": "قزاي المرحل التلتة من تجارب القح معكدة؟\n\nقه في لقخبار:\nمع إعلان جمعت قكسفورد وشركت قسترازينيكة استقناف تجارب لقح كوفيد-19، إزاي هتتم مركبة العملية دي لدمان السلماه؟\nالمنهاج الدرسي المشمول: جس 3: السحة: القمرض: القح\nلقجل الامتحان التمحدي، مر على كل مرحل من الاختبار المختلفة. سكل نقتة رقيسية وحدة من ك"
+    },
+    {
+      "ID": "102017",
+      "mode": "mixed",
+      "edits": 1316,
+      "ref_chars": 3980,
+      "row_cer": 0.3307,
+      "source": "2al elba7'theen en 2ada2 tajreeby men entag sherkat novartis AG, welly 2ada 3la elmalaria elmoqawamat lel-adwya fe eldorosat el-makhbary, momken yeb2a awel f2'a gededa men el3elaj dod elmarad men 30 sana.\n2al elba7'theen fe majalat science emba7'er en elada2 shafa elfe'ran be-jrosat 2a2al men el-adw",
+      "reference": "قال الباحثون إن دواء تجريبي من إنتاج شركة نوفارتس إيه جي Novartis AG، والذي قضى على الملاريا المقاومة للأدوية في الدراسات المخبرية، قد يصبح أول فئة جديدة من العلاج ضد المرض منذ 30 عامًا.\nقال الباحثون في مجلة ساينس Science أمس إن الدواء شفى الفئران بجرعات أقل من الأدوية الموجودة وقضى على السلالات الم",
+      "prediction": "قل البحثين إن قدء تجريبي من انتج شركات نوفارتيس أج، واللي دة على الملارية المقاوامات للأدوية في الدروسات المخباري، ممكن يبقة أول فقة جديدة من العلاج دد المراض من 30 سنا.\nقل البحثين في مجلات سكينكي إمباحر إن الأدء شفة الفران بجروسات ققال من الأدوية الموجودة وقدة على الصلات المقوامات للأدوية المخدزة م"
+    },
+    {
+      "ID": "279240",
+      "mode": "mixed",
+      "edits": 1249,
+      "ref_chars": 4547,
+      "row_cer": 0.2747,
+      "source": "m3dlat trakm thani 2oksid elkrbwn fe elgaw, 7sb ma zkrtuh el2edara elwatanya llm7eet walglaf elgawy (NOAA), ybdo anha traj3t qeelaan fe elrby3 elawl. elmagaseb elmqarana mn elrby3 elawl le3am 2016 ela elrby3 elawl le3am 2017 7waly 2.8 gza2 fe elmlywn. rbma sa3dt zahra elnenyena elda3efa fe alm7eet a",
+      "reference": "معدلات تراكم ثاني أكسيد الكربون في الجو، حسب ما ذكرته الإدارة الوطنية للمحيطات والغلاف الجوي (NOAA)، يبدو أنها تراجعت قليلاً في الربع الأول. المكاسب المقارنة من الربع الأول لعام 2016 إلى الربع الأول لعام 2017 حوالي 2.8 جزء في المليون. ربما ساعدت ظاهرة النينيا الضعيفة في المحيط الهادئ في أواخر عام 20",
+      "prediction": "معدلات تراكم ثاني قكسيد الكربون في الجو، حسب ما زكرتوه الأدارة الواتانية لمحية والجلاف الجاوي (نوا)، يبدو أنها تراجعت قيلان في الربيع الأول. المجاسب المقارانة من الربيع الأول لعام 2016 الى الربيع الأول لعام 2017 حوالي 2.8 جزاء في المليون. ربمة سعدت زهرة النينا الدعفة في المحية البسفي في أوكر عم 2016"
+    },
+    {
+      "ID": "232801",
+      "mode": "unknown",
+      "edits": 1151,
+      "ref_chars": 1614,
+      "row_cer": 0.7131,
+      "source": "لحد سنة 1812، كانت بيسارابيا، اللي اتسمت على اسم سلالة باساراب اللي حكمت معظم والاشيا في القرنين ال14 وال15، بتشكل الحدود الشرقية لمولدافيا، اللي كانت دولة تابعة للإمبراطورية العثمانية. في معاهدة بوخارست في مايو 1812، روسيا ضمت بيسارابيا، وبقت جزء من الإمبراطورية الروسية لحد سنة 1918. بيسارابيا كانت",
+      "reference": "لحد سنة 1812، كانت بيسارابيا، اللي اتسمت على اسم سلالة باساراب اللي حكمت معظم والاشيا في القرنين الرابع عشر والخامس عشر، بتشكل الحدود الشرقية لمولدافيا، اللي كانت دولة تابعة للإمبراطورية العثمانية. في معاهدة بوخارست في مايو 1812، ضمت روسيا بيسارابيا، وبقت جزء من الإمبراطورية الروسية لحد سنة 1918. بي",
+      "prediction": "أي 0ي 18121 0ي يري ي ي ي ي ني يوري و وي ي ي ي ني ن14 ني15 ني نر وري يري ني ي ني ي ين ني . أي 0ن 0نري ي ي 18121 ني 0يا نري ي ي ي نري ي ي ي 1918. أنرني ي 0نري ي ي ي ني ي ني يرو ي ني ي ني. أنري 0ي 0ني 0ي ي نيري ي ني ي يو و ي ي 1920 0ني ني ي ني نيري . أي 0ن ينري ي ي يني ني ي ي.\n\nأي 0ي 1940 0ي ي ي نيري ن"
+    },
+    {
+      "ID": "82240",
+      "mode": "franco",
+      "edits": 1130,
+      "ref_chars": 2917,
+      "row_cer": 0.3874,
+      "source": "law 3ayez ma3lomat 3an elmafsel elsed3'y elfaky (TMJ) w e5telal elmafsel elsed3'y elfaky (TMD)، rag3 elly gay:\n\ne5telal elmafsel elsed3'y elfaky (TMD aw TMJD), wel3'eer ma3roof kaman besm metlazma e5telal elmafsel elsed3'y elfaky aw e5telal elmafsel elsed3'y elfaky, howa mawdoo3 wase3 w m3aked. ba3d",
+      "reference": "لو عايز معلومات عن المفصل الصدغي الفكي (TMJ) واضطراب المفصل الصدغي الفكي (TMD)، راجع الآتي:\nاضطراب المفصل الصدغي الفكي (TMD أو TMJD)، والمعروف أيضًا باسم متلازمة اضطراب المفصل الصدغي الفكي أو اضطراب المفصل الصدغي الفكي، هو موضوع واسع ومعقد. بعض جوانب تشخيص وعلاج TMD مثيرة للجدل بشدة. الأطباء غير متف",
+      "prediction": "لو عيز معلومات عن المفسل السدعي الفاكي (تمج) واختل المفسل السدعي الفاكي (تمد) رجع اللي اي:\n\nاختل المفسل السدعي الفاكي (تمد أو تمجد)، والعير معروف كمان بسم متلازمة اختل المفسل السدعي الفكي أو اختل المفسل السدعي الفكي، هو مودوع وسع ومعاكد. بعد جوانب تشخيص وعلاج التمد مفتحة للجدل بشدة. الأتباقة مش متفا"
+    },
+    {
+      "ID": "391354",
+      "mode": "franco",
+      "edits": 1089,
+      "ref_chars": 4144,
+      "row_cer": 0.2628,
+      "source": "Kalifurnia 7a2at nag7' moLa7oZ 3al madar 40 sana fe est5dam el-kefa2a fe est7'laak el-taqa 3shan tetjanab tawleed el-taqa el-w7sha w tofar 3al el-mostahlekeen mlyarat el-dollat, zy ma wad7 taqreer gdeed nashrato monazamat NRDC mo7'asan. el-tajroba deh bet2adem doros 2eima 3shan tes3ed fe ta7'eez khi",
+      "reference": "كاليفورنيا حققت نجاح ملحوظ على مدار ٤٠ سنة في استخدام الكفاءة في استهلاك الطاقة عشان تتجنب توليد الطاقة القذرة وتوفر على المستهلكين مليارات الدولارات، زي ما وضح تقرير جديد نشرته منظمة NRDC مؤخراً. التجربة دي بتقدم دروس قيمة عشان تساعد في تحقيق خطة الرئيس أوباما الطموحة لمكافحة التغير المناخي.\nتقليل ",
+      "prediction": "كاليفورنيا حقات نجح ملاحز على مدار 40 سانا في استخدم الكفاقة في استحلك التقة عشان تتجاناب توليد التقة الوحشة وتفر على المستهلكين مليارات الدلات، زي ما ودح تقرير جديد نشراتو مناظمات نردك محصان. التجروبة ديه بتقدم دوروس قيمة عشان تسعد في تحيز ختات الرئيس أبامة التموحة لمكفحات التغير المناخي.\n\nتقليل إه"
+    }
+  ]
+}

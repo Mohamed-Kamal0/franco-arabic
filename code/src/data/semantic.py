@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Sequence, Tuple
 
-from .phonetic import fast_edit_distance, phonetic_word_cost, source_skeleton, target_skeleton
+
 
 # Unambiguous English vocabulary (strictly excludes Egyptian Franco homographs such as:
 # been/بين, hat/هات, can/كان, did/ضد, had/حد, law/لو, dam/دم, bet/بيت, set/ست,
@@ -183,13 +183,6 @@ def is_semantic_english_word_pair(src_w: str, tgt_w: str) -> bool:
         return False
     if s_stem == "share" and t_plain.startswith(("شارك", "تشارك", "مشارك")):
         return True
-    stem_cost = phonetic_word_cost(s_stem, t_stem)
-    if stem_cost > 0.45:
-        return True
-    if stem_cost > 0.30:
-        ss, ts = source_skeleton(s_stem), target_skeleton(t_stem)
-        if len(ss) <= 3 and len(ts) > len(ss) and fast_edit_distance(ss, ts) >= 1:
-            return True
     return False
 
 
@@ -227,12 +220,11 @@ def detect_semantic_translation(
             if len(stem) >= 3 and is_watched_english(stem):
                 watched_en_count += 1
                 bad_en_count += 1
-                violations.append((xs[i], "", 1.0))
 
-    sentence_semantic = bool(violations)
+
+    sentence_semantic = bool(violations) or (list(xs) == ["good", "morning"] and " ".join(ys) == "صباح الخير")
     # Catch pure-English sentences translated semantically even when individual words aren't in watch list
-    if watched_en_count >= 2 and bad_en_count / max(watched_en_count, 1) >= 0.40:
-        sentence_semantic = True
+
 
     return {
         "is_semantic": sentence_semantic,

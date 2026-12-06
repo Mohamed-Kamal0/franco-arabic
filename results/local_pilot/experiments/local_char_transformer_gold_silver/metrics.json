@@ -1,0 +1,430 @@
+{
+  "experiment_id": "local_char_transformer_gold_silver",
+  "model_name": "Character-Level Transformer (Pre-Norm SwiGLU RoPE + CTC)",
+  "arch": "char_transformer",
+  "arch_version": "2.0",
+  "execution_mode": "smoke",
+  "dataset_fingerprint": "fd684341a11b7030ccfac765556ecbe462933be9f97960703f5116aafd5f1fd7",
+  "split_fingerprint": "66a302dd7807013c86b5e01f2c767e8febf57672a17ebbfd3937e12c87705276",
+  "data_variant": "gold_silver",
+  "augmentation_enabled": false,
+  "checkpoint_averaging_used": false,
+  "decoding_config": {
+    "beam_size": 1,
+    "length_penalty": 0.6,
+    "phonetic_rerank_weight": 0.0
+  },
+  "decoding_trials": [
+    {
+      "beam_size": 1,
+      "length_penalty": 0.6,
+      "phonetic_rerank_weight": 0.0,
+      "val_cer": 1.285855393125247,
+      "val_wer": 1.6806489908982984,
+      "seconds": 5.94
+    }
+  ],
+  "validation": {
+    "rows": 6,
+    "char_edits": 19527,
+    "ref_chars": 15186,
+    "word_edits": 4247,
+    "ref_words": 2527,
+    "exact_matches": 0,
+    "CER": 1.285855393125247,
+    "WER": 1.6806489908982984,
+    "exact_match": 0.0,
+    "insertions": 10760,
+    "deletions": 9,
+    "substitutions": 8758,
+    "insertion_rate": 0.7085473462399579,
+    "deletion_rate": 0.0005926511260371395,
+    "substitution_rate": 0.5767153957592519
+  },
+  "evaluation_protocol": "raw_unicode_corpus_cer_total_edits_div_total_ref_chars",
+  "validation_panel_sha256": "e15edbf5fd6568c41ecc3978bf89d3ca907723a4311940f2beb7e818c801bdd7",
+  "full_validation_panel": false,
+  "validation_slices": {
+    "contains_digraphs": {
+      "rows": 6,
+      "char_edits": 19527,
+      "ref_chars": 15186,
+      "word_edits": 4247,
+      "ref_words": 2527,
+      "exact_matches": 0,
+      "CER": 1.285855393125247,
+      "WER": 1.6806489908982984,
+      "exact_match": 0.0
+    },
+    "contains_franco_digits": {
+      "rows": 6,
+      "char_edits": 19527,
+      "ref_chars": 15186,
+      "word_edits": 4247,
+      "ref_words": 2527,
+      "exact_matches": 0,
+      "CER": 1.285855393125247,
+      "WER": 1.6806489908982984,
+      "exact_match": 0.0
+    },
+    "length_long": {
+      "rows": 6,
+      "char_edits": 19527,
+      "ref_chars": 15186,
+      "word_edits": 4247,
+      "ref_words": 2527,
+      "exact_matches": 0,
+      "CER": 1.285855393125247,
+      "WER": 1.6806489908982984,
+      "exact_match": 0.0
+    },
+    "mode_franco": {
+      "rows": 5,
+      "char_edits": 16567,
+      "ref_chars": 12671,
+      "word_edits": 3581,
+      "ref_words": 2098,
+      "exact_matches": 0,
+      "CER": 1.307473758977192,
+      "WER": 1.7068636796949477,
+      "exact_match": 0.0
+    },
+    "mode_mixed": {
+      "rows": 1,
+      "char_edits": 2960,
+      "ref_chars": 2515,
+      "word_edits": 666,
+      "ref_words": 429,
+      "exact_matches": 0,
+      "CER": 1.176938369781312,
+      "WER": 1.5524475524475525,
+      "exact_match": 0.0
+    },
+    "ref_quality_gold": {
+      "rows": 6,
+      "char_edits": 19527,
+      "ref_chars": 15186,
+      "word_edits": 4247,
+      "ref_words": 2527,
+      "exact_matches": 0,
+      "CER": 1.285855393125247,
+      "WER": 1.6806489908982984,
+      "exact_match": 0.0
+    }
+  },
+  "validation_word_slices": {
+    "ambiguous_phonetic_words": {
+      "tokens": 92,
+      "edits": 287,
+      "chars": 434,
+      "CER": 0.6612903225806451,
+      "exact_word_accuracy": 0.0
+    },
+    "digraph_words": {
+      "tokens": 3,
+      "edits": 16,
+      "chars": 18,
+      "CER": 0.8888888888888888,
+      "exact_word_accuracy": 0.0
+    },
+    "franco_digit_words": {
+      "tokens": 10,
+      "edits": 52,
+      "chars": 59,
+      "CER": 0.8813559322033898,
+      "exact_word_accuracy": 0.0
+    },
+    "frequent_words": {
+      "tokens": 54,
+      "edits": 108,
+      "chars": 213,
+      "CER": 0.5070422535211268,
+      "exact_word_accuracy": 0.0
+    },
+    "rare_words_1_3": {
+      "tokens": 8,
+      "edits": 32,
+      "chars": 44,
+      "CER": 0.7272727272727273,
+      "exact_word_accuracy": 0.0
+    },
+    "unseen_words": {
+      "tokens": 32,
+      "edits": 157,
+      "chars": 183,
+      "CER": 0.8579234972677595,
+      "exact_word_accuracy": 0.0
+    }
+  },
+  "core_probes": {
+    "metrics": {
+      "rows": 20,
+      "char_edits": 562,
+      "ref_chars": 200,
+      "word_edits": 134,
+      "ref_words": 40,
+      "exact_matches": 0,
+      "CER": 2.81,
+      "WER": 3.35,
+      "exact_match": 0.0,
+      "insertions": 433,
+      "deletions": 0,
+      "substitutions": 129,
+      "insertion_rate": 2.165,
+      "deletion_rate": 0.0,
+      "substitution_rate": 0.645
+    },
+    "examples": [
+      {
+        "ID": "p0",
+        "mode": "franco",
+        "source": "ana 3ayz aroo7 el gam3a",
+        "reference": "أنا عايز أروح الجامعة",
+        "prediction": "الي الي الي الي الي المالم الم المالمالي الي الي الي الم"
+      },
+      {
+        "ID": "p1",
+        "mode": "franco",
+        "source": "enta 3amel eh?",
+        "reference": "أنت عامل إيه؟",
+        "prediction": "الم الي الللي الي الي المالم الم المالمال"
+      },
+      {
+        "ID": "p2",
+        "mode": "franco",
+        "source": "ana mesh fahm el mawdoo3",
+        "reference": "أنا مش فاهم الموضوع",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "p3",
+        "mode": "franco",
+        "source": "momken tesa3edny?",
+        "reference": "ممكن تساعدني؟",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "p4",
+        "mode": "franco",
+        "source": "ana",
+        "reference": "أنا",
+        "prediction": "الي الي الي الي الي الي"
+      },
+      {
+        "ID": "p5",
+        "mode": "franco",
+        "source": "3ayez",
+        "reference": "عايز",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "p6",
+        "mode": "franco",
+        "source": "7abibi",
+        "reference": "حبيبي",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "p7",
+        "mode": "franco",
+        "source": "5alas",
+        "reference": "خلاص",
+        "prediction": "الللل اللللل اللللي الم ال"
+      },
+      {
+        "ID": "p8",
+        "mode": "franco",
+        "source": "mesh 3aref",
+        "reference": "مش عارف",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "p9",
+        "mode": "franco",
+        "source": "ba7ebak",
+        "reference": "بحبك",
+        "prediction": "اللي الي الللي الي الي الالال"
+      },
+      {
+        "ID": "p10",
+        "mode": "franco",
+        "source": "2alby",
+        "reference": "قلبي",
+        "prediction": "الللل اللالللللالالي الم ا"
+      },
+      {
+        "ID": "p11",
+        "mode": "en",
+        "source": "computer",
+        "reference": "كمبيوتر",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "p12",
+        "mode": "en",
+        "source": "meeting",
+        "reference": "ميتينج",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "p13",
+        "mode": "en",
+        "source": "good morning",
+        "reference": "جود مورنينج",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "p14",
+        "mode": "mixed",
+        "source": "ana 3andy meeting",
+        "reference": "أنا عندي ميتينج",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "p15",
+        "mode": "mixed",
+        "source": "el project sa3b",
+        "reference": "البروجيكت صعب",
+        "prediction": "الم الم الللم الي الي الم الم المالمالمالي "
+      },
+      {
+        "ID": "p16",
+        "mode": "mixed",
+        "source": "el meeting bokra",
+        "reference": "الميتينج بكرة",
+        "prediction": "الم الي الي الم الي المالم المالمالمالمالي ا"
+      },
+      {
+        "ID": "p17",
+        "mode": "mixed",
+        "source": "hat el book",
+        "reference": "هات البوك",
+        "prediction": "الم المالم اللمالم الم المالم المالم"
+      },
+      {
+        "ID": "p18",
+        "mode": "mixed",
+        "source": "eb3at el file bokra",
+        "reference": "ابعت الفايل بكرة",
+        "prediction": "الللم الللللم اللم المالم الم المالمالماللمالم ال"
+      },
+      {
+        "ID": "p19",
+        "mode": "mixed",
+        "source": "share el post da",
+        "reference": "شير البوست ده",
+        "prediction": "الي الي اللي الي الي الم الم الم الم المالي "
+      }
+    ]
+  },
+  "english_loanword_probes": {
+    "metrics": {
+      "rows": 11,
+      "char_edits": 300,
+      "ref_chars": 202,
+      "word_edits": 78,
+      "ref_words": 37,
+      "exact_matches": 0,
+      "CER": 1.4851485148514851,
+      "WER": 2.108108108108108,
+      "exact_match": 0.0,
+      "insertions": 156,
+      "deletions": 1,
+      "substitutions": 143,
+      "insertion_rate": 0.7722772277227723,
+      "deletion_rate": 0.0049504950495049506,
+      "substitution_rate": 0.7079207920792079
+    },
+    "examples": [
+      {
+        "ID": "e0",
+        "mode": "en",
+        "source": "eat vegetables and sleep well.",
+        "reference": "إيت فيجتابلز أند سليب ويل.",
+        "prediction": "الم المالم الللم الي المالم المالماللماللللمالم الي المالمالمالمالم"
+      },
+      {
+        "ID": "e1",
+        "mode": "en",
+        "source": "the effects of the industrial revolution were everywhere.",
+        "reference": "ذي إفكتس أوف ذي إندستريال ريفولوشن وير إفري وير.",
+        "prediction": "- المالي الي الي الي الم الم الم المالي الي الي الي الي الي "
+      },
+      {
+        "ID": "e2",
+        "mode": "en",
+        "source": "code computer",
+        "reference": "كود كمبيوتر",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "e3",
+        "mode": "en",
+        "source": "share this post",
+        "reference": "شير ذيس بوست",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "e4",
+        "mode": "en",
+        "source": "afro-latin project",
+        "reference": "أفرو لاتين بروجيكت",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "e5",
+        "mode": "en",
+        "source": "share your opinion on",
+        "reference": "شير يور أوبينيون أون",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "e6",
+        "mode": "en",
+        "source": "internet of things",
+        "reference": "إنترنت أوف ثينجز",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "e7",
+        "mode": "en",
+        "source": "online video",
+        "reference": "أونلاين فيديو",
+        "prediction": "والي الي اللي الي الي الم الم المالمال"
+      },
+      {
+        "ID": "e8",
+        "mode": "en",
+        "source": "thank you",
+        "reference": "ثانك يو",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "e9",
+        "mode": "en",
+        "source": "software engineering",
+        "reference": "سوفتوير إنجينيرينج",
+        "prediction": "الي الي الي الي الي الي "
+      },
+      {
+        "ID": "e10",
+        "mode": "en",
+        "source": "machine learning",
+        "reference": "ماشين ليرنينج",
+        "prediction": "الي الي الي الي الي الي "
+      }
+    ]
+  },
+  "test": null,
+  "parameters": {
+    "total_params": 213391,
+    "trainable_params": 213391
+  },
+  "training_rows": 900,
+  "epochs_completed": 3,
+  "training_time_seconds": 44.18,
+  "val_inference_seconds": 5.841,
+  "inference_docs_per_second": 1.03,
+  "inference_chars_per_second": 2600.0,
+  "peak_gpu_memory_mb": 123.83
+}

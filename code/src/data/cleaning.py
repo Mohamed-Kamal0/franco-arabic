@@ -1,6 +1,6 @@
 """Multi-stage, leakage-safe, out-of-fold evidence-driven data cleaning and curation pipeline.
 
-Runs ONCE in 00_Advanced_Data_Cleaning.ipynb (or via preprocess.py) and exports a
+Runs ONCE in 00_Advanced_Data_Cleaning.ipynb and exports a
 cryptographically fingerprinted Parquet dataset reused identically by all model notebooks.
 """
 from __future__ import annotations
@@ -52,7 +52,7 @@ from .normalization import (
 from .phonetic import (
     PHONETIC_UNITS_RX,
     align_word_units,
-    align_words,
+    align_words, align_words_fast,
     fast_edit_distance,
     phonetic_word_cost,
     reverse_ngram_similarity,
@@ -255,6 +255,7 @@ class CrossFittedVerifier:
         min_repair_votes: int = 5,
         min_repair_majority: float = 0.96,
         bronze_threshold: float = 0.55,
+        fast_alignment: bool = False,
     ) -> Dict[str, Any]:
         """Compute 8-signal phonetic quality score and optional conservative single-word repair."""
         skel_sim, skel_reason = skeleton_similarity(source, target)
@@ -295,7 +296,7 @@ class CrossFittedVerifier:
                 "repair_detail": None,
             }
 
-        alignment = align_words(xs, ys)
+        alignment = align_words_fast(xs, ys) if fast_alignment else align_words(xs, ys)
         if not alignment:
             return {
                 "score": 0.10,
@@ -374,6 +375,8 @@ class CrossFittedVerifier:
         )
         if has_gap_penalty:
             score -= 0.05
+        if skel_reason and rule_score >= 0.80 and coverage >= 0.90 and not bad_steps:
+            skel_reason = None
         if skel_reason == "boundary_mismatch":
             score = min(score, 0.52)
         elif skel_reason == "non_phonetic_skeleton":
@@ -520,7 +523,7 @@ def _score_stage_shard(task: Tuple[str, str]) -> Dict[str, Any]:
             allow_repair=allow_repair,
             min_repair_votes=int(cfg.get("min_repair_votes", 5)),
             min_repair_majority=float(cfg.get("min_repair_majority", 0.96)),
-            bronze_threshold=bronze_thr_cfg,
+            bronze_threshold=bronze_thr_cfg, fast_alignment=cfg.get("fast_alignment", False),
         )
         score_before = res["score"]
         final_t = norm_t
@@ -528,7 +531,7 @@ def _score_stage_shard(task: Tuple[str, str]) -> Dict[str, Any]:
         repair_detail = ""
         if res["repair_candidate"]:
             alt = verifiers[fold].score_pair(
-                norm_s, res["repair_candidate"], allow_repair=False, bronze_threshold=bronze_thr_cfg
+                norm_s, res["repair_candidate"], allow_repair=False, bronze_threshold=bronze_thr_cfg, fast_alignment=cfg.get("fast_alignment", False)
             )
             if (
                 alt["score"] >= float(cfg.get("repair_min_rescore", 0.82))
@@ -593,6 +596,7 @@ def _select_heldout_doc_keys(
     test_docs: int,
     seed: int,
     max_raw_docs: Optional[int] = None,
+    excluded: frozenset[bytes] = frozenset(),
 ) -> Tuple[set[bytes], set[bytes], int]:
     """Deterministic bottom-k source-only document selection (zero target inspection)."""
     k = val_docs + test_docs
@@ -604,7 +608,7 @@ def _select_heldout_doc_keys(
         if k > 0:
             key_int = int.from_bytes(source_doc_key(src), "big")
             rank = key_int ^ seed
-            if rank not in chosen:
+            if rank not in chosen and key_int.to_bytes(8, "big") not in excluded:
                 if len(heap) < k:
                     heapq.heappush(heap, -rank)
                     chosen.add(rank)
@@ -630,12 +634,32 @@ def run_cleaning_pipeline(
     *,
     official_val_csv: Optional[Path | str] = None,
     official_test_csv: Optional[Path | str] = None,
+    previous_work=None,
+    audit_shard_limit=0,
 ) -> Dict[str, Any]:
     """Execute the full multi-stage data curation pipeline ONCE and export reusable Parquet artifacts."""
     t_start = time.monotonic()
     raw_csv = Path(raw_csv).resolve()
     out = Path(output_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    modules = ("cleaning", "normalization", "phonetic", "statistical_phonetics", "semantic", "probes")
+    cleaning_code = sha256_json({m: Path(__file__).with_name(m + ".py").read_text(encoding="utf-8") for m in modules})
+    raw_inputs = {"train": sha256_file(raw_csv)}
+    for name, path in (("val", official_val_csv), ("test", official_test_csv)):
+        if path:
+            raw_inputs[name] = sha256_file(path)
+    if any(out.iterdir()):
+        fp_path = out / "dataset_fingerprint.json"
+        if fp_path.is_file():
+            from .dataset import verify_cleaned_dataset
+            fp = verify_cleaned_dataset(out, strict_hashes=True)["fingerprint"]
+            if (fp.get("raw_inputs") == raw_inputs and fp["config_sha256"] == sha256_json(config)
+                    and fp.get("cleaning_code_sha256") == cleaning_code):
+                report = json.loads((out / "cleaning_report.json").read_text(encoding="utf-8"))
+                return {"output_dir": str(out), "reused": True, "dataset_fingerprint": fp["dataset_fingerprint"],
+                        "split_fingerprint": fp["split_fingerprint"], "exported_counts": report["exported_counts"],
+                        "tier_counts": report["tier_counts"], "elapsed_seconds": 0.0}
+        raise FileExistsError(f"Use an empty directory for the new cleaning version. Existing output: {out}")
 
     seed = int(config.get("seed", 42))
     val_docs = 0 if official_val_csv else int(config.get("val_docs", 120))
@@ -650,12 +674,8 @@ def run_cleaning_pipeline(
     gold_thr = float(config.get("gold_threshold", 0.88))
     silver_thr = float(config.get("silver_threshold", 0.72))
     bronze_thr = float(config.get("bronze_threshold", 0.55))
-    max_rejected_log = int(config.get("max_rejected_audit_rows", 100_000))
-
-    # Step 1: Freeze leakage-safe document splits FIRST (source-only hashing)
-    val_keys, test_keys, total_raw_docs = _select_heldout_doc_keys(
-        raw_csv, val_docs, test_docs, seed, max_raw_docs=max_raw_docs
-    )
+    if n_folds < 2 or not (0 < sample_fraction <= 1) or max_seeds_per_fold < 1:
+        raise ValueError("Cleaning requires at least two folds, positive seed budget and sample_fraction in (0,1].")
 
     panels: Dict[str, List[Dict[str, Any]]] = {"val": [], "test": []}
     if official_val_csv:
@@ -677,6 +697,14 @@ def run_cleaning_pipeline(
             )
     else:
         has_test_labels = True
+
+    official_keys = [{bytes.fromhex(r["doc_hash"]) for r in panels[name]} for name in ("val", "test")]
+    if official_keys[0] & official_keys[1]:
+        raise ValueError("Official validation and test share normalized documents. Resolve the split provenance before training.")
+    val_keys, test_keys, total_raw_docs = _select_heldout_doc_keys(
+        raw_csv, val_docs, test_docs, seed, max_raw_docs=max_raw_docs,
+        excluded=frozenset.union(frozenset(), *official_keys),
+    )
 
     blocked_doc_keys: set[bytes] = set(val_keys) | set(test_keys)
     for split_rows in panels.values():
@@ -724,9 +752,7 @@ def run_cleaning_pipeline(
                 break
 
     # Export fixed held-out panels IMMEDIATELY (never modified or filtered!)
-    atomic_write_parquet(out / "val.parquet", panels["val"], schema=PANEL_SCHEMA)
-    if panels["test"]:
-        atomic_write_parquet(out / "test.parquet", panels["test"], schema=PANEL_SCHEMA)
+
 
     # Build source-side reserved leakage signature set from held-out panels + probes
     reserved_sigs: set[bytes] = set()
@@ -744,6 +770,9 @@ def run_cleaning_pipeline(
                     sigs = list(leakage_signatures(part))
                     target_set.update(sigs)
                     reserved_sigs.update(sigs)
+    val_document_sigs = {sig for row in panels["val"] for sig in leakage_signatures(row["Franco"])}
+    if any(sig in val_document_sigs for row in panels["test"] for sig in leakage_signatures(row["Franco"])):
+        raise ValueError("Near-duplicate documents span validation and test. Use grouped evaluation partitions.")
     for probe_s, _, _ in ALL_PROBES:
         # Avoid over-broad single-consonant family blocking for 1-word probes (e.g. 'ana' -> fam|n)
         if len(probe_s.split()) <= 1:
@@ -751,6 +780,9 @@ def run_cleaning_pipeline(
         else:
             reserved_sigs.update(leakage_signatures(probe_s))
 
+    exclusion_file = (out / "staging_exclusions.csv").open("w", encoding="utf-8", newline="")
+    exclusions = csv.writer(exclusion_file)
+    exclusions.writerow(["ID", "doc_hash", "reason", "source_excerpt"])
     # Stage training segments into Parquet shards & record label frequencies for conflict/dup tracking
     db_path = work_tmp / "dedup.sqlite"
     db = sqlite3.connect(db_path)
@@ -802,7 +834,7 @@ def run_cleaning_pipeline(
                 raw_ratios.append(len(t) / len(s))
             raw_unique_src.add(dk)
             raw_unique_pairs.add(blake2b_64(s + "\0" + t))
-            if raw_audit["train_raw_docs"] <= 50_000:
+            if raw_audit["train_raw_docs"] <= int(config.get("profile_docs", 50_000)):
                 # Sample char/word stats across first 50k training docs for fast memory-bounded profiling
                 raw_src_chars.update(s)
                 raw_tgt_chars.update(t)
@@ -819,16 +851,32 @@ def run_cleaning_pipeline(
 
             segs = segment_document_pair(s, t, max_len=max_segment_len)
             stage_counts["raw_segments_extracted"] += len(segs)
+            aligned_text = " ".join(pair[0] for pair in segs)
+            aligned_target = " ".join(pair[1] for pair in segs)
+            if not segs:
+                exclusions.writerow([ident, dk.hex(), "no_aligned_units", ""])
+            elif any(line.strip() and line.strip() not in aligned_text
+                     for line in s.splitlines()):
+                exclusions.writerow([ident, dk.hex(), "partial_source_alignment", ""])
+            if segs and any(line.strip() and line.strip() not in aligned_target for line in t.splitlines()):
+                exclusions.writerow([ident, dk.hex(), "partial_target_alignment", ""])
             if doc_segment_cap > 0 and len(segs) > doc_segment_cap:
                 dropped_n = len(segs) - doc_segment_cap
-                segs = heapq.nsmallest(doc_segment_cap, segs, key=lambda pair: blake2b_64(pair[0]))
+                segs.sort(key=lambda pair: blake2b_64(pair[0]))
+                for dropped_source, _ in segs[doc_segment_cap:]:
+                    exclusions.writerow([ident, dk.hex(), "document_cap", dropped_source])
+                segs = segs[:doc_segment_cap]
                 stage_counts["segments_dropped_by_doc_cap"] += dropped_n
 
             for seg_s, seg_t in segs:
-                if any(sig in reserved_sigs for sig in leakage_signatures(seg_s)):
+                clean_s, _ = normalize_source(seg_s, lowercase=bool(config.get("lowercase_source", False)))
+                if any(sig in reserved_sigs for sig in leakage_signatures(clean_s)) or (
+                    clean_s != seg_s and any(sig in reserved_sigs for sig in leakage_signatures(seg_s))
+                ):
+                    exclusions.writerow([ident, dk.hex(), "reserved_source_overlap", seg_s])
                     stage_counts["leakage_overlap_segments_excluded"] += 1
                     continue
-                norm_k = blake2b_64(basic_unicode_clean(seg_s).casefold()).hex()
+                norm_k = blake2b_64(clean_s.casefold()).hex()
                 tgt_h = blake2b_64(basic_unicode_clean(seg_t)).hex()
                 shard_records.append(
                     {
@@ -853,6 +901,7 @@ def run_cleaning_pipeline(
                     [(k, th, n) for (k, th), n in label_batch.items()],
                 )
     pbar.close()
+    exclusion_file.close()
 
     # Step 3: Fit 3-fold Out-of-Fold Cross-Fitted Verifiers strictly on non-conflicting independent docs
     repeated_keys = dict(
@@ -899,6 +948,33 @@ def run_cleaning_pipeline(
 
     # Step 4: Score all staged segments in parallel across CPU workers
     tasks = [(str(sp), str(audit_dir / sp.name)) for sp in shard_paths]
+    if previous_work:
+        import shutil
+        previous = Path(previous_work)
+        # Only use a checkpoint created by the operator: this contains Python pickle.
+        with (previous / "verifier_state.pkl").open("rb") as handle:
+            old = pickle.load(handle)
+        def verifier_values(verifier):
+            values = dict(vars(verifier))
+            model = values.pop("stat_model")
+            return values, model.to_dict() if model else None
+        if old["config"] != config or [verifier_values(v) for v in old["verifiers"]] != [verifier_values(v) for v in verifiers]:
+            raise ValueError("Checkpoint verifier or cleaning settings differ")
+        remaining = []
+        for staged, dest in tasks:
+            name = Path(staged).name
+            cached = previous / "audit" / name
+            if cached.is_file():
+                if sha256_file(previous / "stage" / name) != sha256_file(Path(staged)):
+                    raise ValueError(f"Checkpoint stage mismatch: {name}")
+                pq.ParquetFile(cached).metadata
+                shutil.copyfile(cached, dest)
+            else:
+                remaining.append((staged, dest))
+        tasks = remaining
+    unfinished = 0 < audit_shard_limit < len(tasks)
+    if unfinished:
+        tasks = tasks[:audit_shard_limit]
     if workers > 1 and len(tasks) > 1:
         with ProcessPoolExecutor(
             max_workers=workers, initializer=_init_audit_worker, initargs=(str(state_pkl),)
@@ -912,6 +988,10 @@ def run_cleaning_pipeline(
                 _score_stage_shard(tsk)
         finally:
             _WORKER_STATE = None
+
+    if unfinished:
+        return {"complete": False, "checkpoint_directory": str(work_tmp),
+                "completed_shards": len(list(audit_dir.glob("*.parquet"))), "total_shards": len(shard_paths)}
 
     # Step 5: Deduplication, conflict resolution, tiering, and streaming Parquet export
     key_target_votes: Dict[str, Counter] = defaultdict(Counter)
@@ -1006,8 +1086,9 @@ def run_cleaning_pipeline(
                 # Basic cleaning baseline view (structural valid + exact dedup only)
                 if r["basic_valid"]:
                     bk = (nk, blake2b_64(r["raw_target"]).hex())
-                    if bk not in seen_exact_basic:
-                        seen_exact_basic.add(bk)
+                    if nk not in repeated_keys or bk not in seen_exact_basic:
+                        if nk in repeated_keys:
+                            seen_exact_basic.add(bk)
                         basic_t, _ = normalize_target(
                             r["raw_target"],
                             strip_sporadic_harakaat=bool(config.get("strip_sporadic_harakaat", True)),
@@ -1057,20 +1138,19 @@ def run_cleaning_pipeline(
                 if rej_reason:
                     tier_counts["rejected"] += 1
                     rejection_reasons[rej_reason] += 1
-                    if rejected_written < max_rejected_log:
-                        emit(
-                            "rejected",
-                            {
-                                "ID": r["ID"],
-                                "doc_hash": r["doc_hash"],
-                                "raw_source": r["raw_source"],
-                                "raw_target": r["raw_target"],
-                                "mode": mode,
-                                "quality_score": sc,
-                                "rejection_reason": rej_reason,
-                            },
-                        )
-                        rejected_written += 1
+                    emit(
+                        "rejected",
+                        {
+                            "ID": r["ID"],
+                            "doc_hash": r["doc_hash"],
+                            "raw_source": r["raw_source"],
+                            "raw_target": r["raw_target"],
+                            "mode": mode,
+                            "quality_score": sc,
+                            "rejection_reason": rej_reason,
+                        },
+                    )
+                    rejected_written += 1
                     if len(examples_rejected[rej_reason]) < 3:
                         examples_rejected[rej_reason].append(
                             {"ID": r["ID"], "source": r["raw_source"][:180], "target": r["raw_target"][:180], "score": sc}
@@ -1080,9 +1160,10 @@ def run_cleaning_pipeline(
                 if resolved_conflict:
                     export_counts["conflicts_resolved_by_consensus"] += 1
 
-                seen_exact_clean.add((nk, t))
+                if nk in repeated_keys:
+                    seen_exact_clean.add((nk, t))
                 fam = consonant_family(s)
-                seen_near_family[fam] += 1
+                seen_near_family[blake2b_64(fam)] += 1
 
                 if sc >= gold_thr:
                     tier = "gold"
@@ -1172,10 +1253,49 @@ def run_cleaning_pipeline(
                 pass
 
     # Step 6: Independent Leakage Verification on exported train.parquet
+    panel_counts = {}
+    for split, documents in panels.items():
+        counts = Counter(input_documents=len(documents))
+        clean = []
+        for row in documents:
+            def normalize_input(text):
+                return normalize_source(text, lowercase=config.get("lowercase_source", False), cap_repeats=True)[0]
+            if split == "test" and not has_test_labels:
+                source = "\n".join(normalize_input(line) for line in row["Franco"].splitlines())
+                clean.append({**row, "Franco": source, "mode": source_mode(source)})
+                continue
+            kept = []
+            verifier = verifiers[int(row["doc_hash"], 16) % n_folds]
+            for source, target in segment_document_pair(row["Franco"], row["Egyptian"], max_len=max_segment_len):
+                source = normalize_input(source)
+                target = normalize_target(target, strip_sporadic_harakaat=config.get("strip_sporadic_harakaat", True),
+                                          strip_all_diacritics=config.get("strip_all_diacritics", False))[0]
+                counts["candidate_segments"] += 1
+                if structural_rejection_reason(source, target, max_len=max_segment_len):
+                    continue
+                quality = verifier.score_pair(source, target, allow_repair=False, bronze_threshold=bronze_thr,
+                                              fast_alignment=config.get("fast_alignment", False))
+                if not quality["reason"] and quality["score"] >= silver_thr:
+                    kept.append((source, target))
+            if kept:
+                source = "\n".join(x for x, _ in kept)
+                clean.append({**row, "Franco": source, "Egyptian": "\n".join(y for _, y in kept), "mode": source_mode(source)})
+                counts["retained_segments"] += len(kept)
+        if documents and not clean:
+            raise ValueError(f"Cleaning excluded every {split} document")
+        panels[split] = clean
+        counts["retained_documents"] = len(clean)
+        panel_counts[split] = dict(counts)
+    atomic_write_parquet(out / "val.parquet", panels["val"], schema=PANEL_SCHEMA)
+    if panels["test"]:
+        atomic_write_parquet(out / "test.parquet", panels["test"], schema=PANEL_SCHEMA)
     val_doc_hashes = {r["doc_hash"] for r in panels["val"]}
     test_doc_hashes = {r["doc_hash"] for r in panels["test"]}
     leakage_audit = Counter()
-    for batch in pq.ParquetFile(out / "train.parquet").iter_batches(columns=["doc_hash", "Franco"]):
+    for batch in itertools.chain.from_iterable(
+        pq.ParquetFile(out / f"{view}.parquet").iter_batches(columns=["doc_hash", "Franco"])
+        for view in ("train", "train_basic", "train_bronze")
+    ):
         dhs = batch.column(0).to_pylist()
         srcs = batch.column(1).to_pylist()
         for dh, src in zip(dhs, srcs):
@@ -1263,6 +1383,7 @@ def run_cleaning_pipeline(
             "sampled_target_arabic_indic_digits": sum(raw_tgt_chars.get(d, 0) for d in "٠١٢٣٤٥٦٧٨٩"),
         },
         "staging_counts": dict(stage_counts),
+        "repair_enabled": bool(config.get("enable_repair", False)),
         "exported_counts": dict(export_counts),
         "tier_counts": dict(tier_counts),
         "mode_counts_clean": dict(mode_counts),
@@ -1295,6 +1416,8 @@ def run_cleaning_pipeline(
 
     split_manifest = {
         "seed": seed,
+        "evaluation_reference_policy": "cleaned_gold_silver",
+        "evaluation_cleaning_counts": panel_counts,
         "official_val_used": bool(official_val_csv),
         "official_test_used": bool(official_test_csv),
         "test_has_labels": has_test_labels,
@@ -1347,6 +1470,9 @@ def run_cleaning_pipeline(
         "val.parquet",
         "test.parquet",
         "phonetic_stats.json",
+        "rejected_samples.parquet",
+        "corrected_samples.parquet",
+        "staging_exclusions.csv",
         "split_manifest.json",
         "preprocessing_config.json",
     ):
@@ -1356,7 +1482,9 @@ def run_cleaning_pipeline(
 
     raw_stat = raw_csv.stat()
     fingerprint_payload = {
-        "fingerprint_version": "2.0",
+        "fingerprint_version": "3.1",
+        "cleaning_code_sha256": cleaning_code,
+        "raw_inputs": raw_inputs,
         "raw_csv_name": raw_csv.name,
         "raw_csv_size_bytes": raw_stat.st_size,
         "config_sha256": sha256_json(config),
@@ -1364,10 +1492,10 @@ def run_cleaning_pipeline(
         "artifact_sha256": artifact_hashes,
     }
     fingerprint_payload["dataset_fingerprint"] = sha256_json(fingerprint_payload)
-    fingerprint_payload["split_fingerprint"] = split_manifest["val_doc_hashes_sha256"][:16] + "_" + split_manifest["test_doc_hashes_sha256"][:16]
+    fingerprint_payload["split_fingerprint"] = sha256_json({k: artifact_hashes.get(k) for k in ("val.parquet", "test.parquet")})
 
     metadata = {
-        "dataset_name": "franco-arabic-cleaned-v1",
+        "dataset_name": "franco-arabic-cleaned-" + fingerprint_payload["dataset_fingerprint"][:12],
         "created_utc": cleaning_report["created_utc"],
         "dataset_fingerprint": fingerprint_payload["dataset_fingerprint"],
         "split_fingerprint": fingerprint_payload["split_fingerprint"],

@@ -1,0 +1,54 @@
+{
+  "dataset_name": "franco-arabic-cleaned-132f6153b3d3",
+  "created_utc": "2026-12-05T15:05:26.771829+00:00",
+  "dataset_fingerprint": "132f6153b3d3f85d82177a5c27743a9de6abc7fb98ab9ca4e89642c6503f64ad",
+  "split_fingerprint": "66a302dd7807013c86b5e01f2c767e8febf57672a17ebbfd3937e12c87705276",
+  "columns_train": [
+    "ID",
+    "doc_hash",
+    "Franco",
+    "Egyptian",
+    "raw_source",
+    "raw_target",
+    "mode",
+    "tier",
+    "quality_score",
+    "sample_weight",
+    "is_repaired",
+    "norm_changes"
+  ],
+  "columns_eval": [
+    "ID",
+    "doc_hash",
+    "Franco",
+    "Egyptian",
+    "mode"
+  ],
+  "quality_tiers": {
+    "gold": "score >= 0.88",
+    "silver": "0.72 <= score < 0.88",
+    "bronze": "0.55 <= score < 0.72",
+    "rejected": "score < 0.55 or structural/semantic/conflict failure"
+  },
+  "files": [
+    "corrected_samples.parquet",
+    "phonetic_stats.json",
+    "preprocessing_config.json",
+    "rejected_samples.parquet",
+    "split_manifest.json",
+    "staging_exclusions.csv",
+    "test.parquet",
+    "train.parquet",
+    "train_basic.parquet",
+    "train_bronze.parquet",
+    "train_gold.parquet",
+    "train_silver.parquet",
+    "val.parquet",
+    "cleaning_report.json",
+    "cleaning_statistics.csv",
+    "corrected_samples.parquet",
+    "rejected_samples.parquet",
+    "dataset_fingerprint.json",
+    "dataset_metadata.json"
+  ]
+}

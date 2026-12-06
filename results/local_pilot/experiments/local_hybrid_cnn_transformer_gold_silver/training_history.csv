@@ -1,0 +1,4 @@
+stage,epoch,global_step,train_loss,val_loss,val_cer,val_wer,val_exact_match,lr,epoch_seconds,peak_gpu_mb
+stage1,1,61,3.57601,3.0197,1.600817,3.954887,0.0,0.00081044,9.43,124.49
+stage1,2,122,3.08455,2.82872,1.4167,1.671943,0.0,0.00031282,9.25,124.61
+stage1,3,183,2.99796,2.78428,1.478006,1.553621,0.0,5e-05,9.15,124.85

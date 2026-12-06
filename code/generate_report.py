@@ -1,4 +1,4 @@
-"""Automatic 34-chapter academic PDF report generator CLI."""
+"""Generate the academic report from measured experiment artifacts."""
 from __future__ import annotations
 
 import argparse
@@ -39,6 +39,7 @@ def main() -> None:
         default=[Path("/kaggle/input"), Path("/kaggle/working"), Path("../results")],
         help="Search roots for auto-discovering reports if explicit paths are omitted",
     )
+    parser.add_argument("--local-panel-metrics", type=Path)
     args = parser.parse_args()
 
     roots = [Path(p) for p in args.search]
@@ -52,8 +53,9 @@ def main() -> None:
     pdf_path = generate_academic_pdf(
         output_pdf=args.out,
         cleaning_report_path=cleaning_p,
-        comparison_summary_path=comp_p,
-        historical_path=hist_p,
+        comparison_summary_path=None if args.local_panel_metrics else comp_p,
+        local_panel_metrics=args.local_panel_metrics,
+        historical_path=None if args.local_panel_metrics else hist_p,
     )
     print(f"[generate_report] Generated academic PDF: {pdf_path} ({pdf_path.stat().st_size:,} bytes)", flush=True)
 

@@ -1,0 +1,16 @@
+{
+  "selected_by": "validation_CER",
+  "experiment_id": "07_best_optimized_model",
+  "arch": "char_cnn_transformer",
+  "model_feature_flags": {
+    "use_cnn": true,
+    "use_phonetic_features": false,
+    "use_word_boundaries": false,
+    "use_word_pooling": false,
+    "use_emission_prior": false
+  },
+  "val_cer": 0.21745362861260895,
+  "dataset_fingerprint": "132f6153b3d3f85d82177a5c27743a9de6abc7fb98ab9ca4e89642c6503f64ad",
+  "split_fingerprint": "66a302dd7807013c86b5e01f2c767e8febf57672a17ebbfd3937e12c87705276",
+  "best_checkpoint": "D:\\cmp_4th\\nlp\\franco-arabic\\results\\local_pilot\\final_validation\\optimized_validation_winner\\best_model.pt"
+}

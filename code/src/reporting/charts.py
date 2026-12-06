@@ -236,6 +236,17 @@ def plot_comparison_charts(
     plt.close(fig)
     saved["comparison_exact_match"] = str(p)
 
+    fig, ax = plt.subplots(figsize=(9, 4.2), dpi=150)
+    ax.bar(x, [r.get("peak_gpu_memory_mb") or 0 for r in valid], color=bar_colors)
+    ax.set_xticks(x)
+    ax.set_xticklabels(names, rotation=25, ha="right", fontsize=8)
+    _style_ax(ax, "Peak allocated GPU memory", "", "MiB")
+    fig.tight_layout()
+    p = out / "comparison_gpu_memory.png"
+    fig.savefig(p)
+    plt.close(fig)
+    saved["comparison_gpu_memory"] = str(p)
+
     return saved
 
 
@@ -247,8 +258,8 @@ def draw_cleaning_pipeline_diagram(out_path: Path | str) -> str:
     ax.axis("off")
 
     boxes = [
-        (0.2, 1.35, 1.55, 1.25, "#EFF6FF", "#1D4ED8", "1. Freeze Splits\nSource-Only Hash\nVal/Test Verbatim\n0-Leakage Lock"),
-        (2.0, 1.35, 1.65, 1.25, "#F0FDFA", "#0F766E", "2. DP Segmentation\nMultiline Align\nLossless Norm\nKeep 0-9 & Punct"),
+        (0.2, 1.35, 1.55, 1.25, "#EFF6FF", "#1D4ED8", "1. Freeze Splits\nSource-Only Hash\nVal/Test Verbatim\nOverlap Checks"),
+        (2.0, 1.35, 1.65, 1.25, "#F0FDFA", "#0F766E", "2. DP Segmentation\nMultiline Align\nTrain-only Norm\nKeep 0-9 & Punct"),
         (3.9, 1.35, 1.75, 1.25, "#FEF3C7", "#D97706", "3. 8-Signal Audit\nSkeleton + Word DP\nRev N-Gram + 3-Fold\nOOF Verifier"),
         (5.9, 1.35, 1.70, 1.25, "#FEF2F2", "#DC2626", "4. Semantic Filter\n400+ EN Watchlist\nFalse Cognates\nClitic Stemmer"),
         (7.85, 1.35, 1.50, 1.25, "#F5F3FF", "#7C3AED", "5. Repair & Dedup\n>=96% Consensus\nConflict Resolver\nAudit Trail"),
@@ -275,66 +286,35 @@ def draw_cleaning_pipeline_diagram(out_path: Path | str) -> str:
 
 
 def draw_architecture_comparison_diagram(out_path: Path | str) -> str:
-    """Render a side-by-side architectural schematic of the three retained neural models."""
-    fig, ax = plt.subplots(figsize=(11.2, 5.0), dpi=180)
-    ax.set_xlim(0, 11.2)
-    ax.set_ylim(0, 5.0)
+    """Show the feature switches and the shared encoder, decoder and CTC head."""
+    fig, ax = plt.subplots(figsize=(11, 4.8), dpi=170)
+    ax.set_xlim(0, 12)
+    ax.set_ylim(0, 5)
     ax.axis("off")
 
-    ax.text(5.6, 4.7, "Retained Character-Level Model Architectures", ha="center", fontsize=11.5, fontweight="bold", color="#0F172A")
+    def box(x, y, width, height, label, color, fill, size=9):
+        ax.add_patch(FancyBboxPatch((x, y), width, height, boxstyle="round,pad=0.05,rounding_size=0.09",
+                                    facecolor=fill, edgecolor=color, lw=1.4))
+        ax.text(x + width / 2, y + height / 2, label, ha="center", va="center", fontsize=size, color="#142234")
 
-    cols = [
-        (
-            0.25, "Model 1: BiLSTM + Attention", "#1D4ED8", "#EFF6FF",
-            [
-                "Input Franco Characters (c_1..c_S)",
-                "Char Embedding (d=256)",
-                "2-Layer Bidirectional LSTM Encoder",
-                "Bahdanau / Luong Attention",
-                "2-Layer Input-Feeding LSTM Decoder",
-                "Linear Head -> Arabic Char Output",
-            ],
-        ),
-        (
-            3.95, "Model 2: Character Transformer", "#0F766E", "#F0FDFA",
-            [
-                "Input Franco Characters (c_1..c_S)",
-                "Scaled Char Emb + Sinusoidal PE",
-                "6x Pre-Norm SwiGLU + RoPE Encoder",
-                "Aux CTC Head (train) + Soft Diag Bias",
-                "6x Pre-Norm SwiGLU + RoPE Decoder",
-                "Tied Output Head -> KV-Cached Beam",
-            ],
-        ),
-        (
-            7.65, "Model 3: Controlled Hybrid Factorial", "#7C3AED", "#F5F3FF",
-            [
-                "Char + Phonetic (Type/Bnd/Digit/Digraph)",
-                "Sigmoid Gated Feature Fusion (+/-)",
-                "Multi-Scale Conv1D k=2,3,4,5 (+/-)",
-                "6x Pre-Norm SwiGLU + RoPE Encoder",
-                "Aux CTC + Soft Diagonal Cross-Attn",
-                "6x Decoder -> Stat Phonetic Rerank",
-            ],
-        ),
-    ]
-
-    for cx, title, ec, fc, blocks in cols:
-        frame = FancyBboxPatch((cx, 0.25), 3.3, 4.15, boxstyle="round,pad=0.06,rounding_size=0.14", facecolor="#FFFFFF", edgecolor=ec, lw=1.8)
-        ax.add_patch(frame)
-        ax.text(cx + 1.65, 4.18, title, ha="center", va="center", fontsize=9.2, fontweight="bold", color=ec)
-        y = 3.55
-        for idx, btxt in enumerate(blocks):
-            bp = FancyBboxPatch((cx + 0.16, y), 2.98, 0.44, boxstyle="round,pad=0.03,rounding_size=0.08", facecolor=fc, edgecolor=ec, lw=1.0)
-            ax.add_patch(bp)
-            ax.text(cx + 1.65, y + 0.22, btxt, ha="center", va="center", fontsize=7.6, color="#0F172A")
-            if idx < len(blocks) - 1:
-                ax.annotate("", xy=(cx + 1.65, y - 0.13), xytext=(cx + 1.65, y), arrowprops=dict(arrowstyle="->", color=ec, lw=1.2))
-            y -= 0.60
-
-    dest = Path(out_path)
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    entries = [("03  Character", "Character embedding"),
+               ("04  Phonetic", "Character + gated phonetic\nfeatures and emission prior"),
+               ("05  CNN", "Character + gated\nconvolution bank"),
+               ("06  Phonetic + CNN", "Character + gated phonetic\nfeatures, prior and CNN")]
+    for i, (title, label) in enumerate(entries):
+        x = 0.15 + 3 * i
+        ax.text(x+1.35, 4.62, title, ha="center", fontsize=11, fontweight="bold", color="#17334d")
+        box(x, 3.25, 2.7, .92, label, "#14665e", "#edf8f5", 9)
+        ax.annotate("", xy=(x+1.35, 2.9), xytext=(x+1.35, 3.20),
+                    arrowprops={"arrowstyle":"->", "color":"#435565"})
+    box(.15, 2.1, 11.7, .74, "Shared positional encoding and pre-normalized Transformer encoder", "#28548a", "#eef4fa", 11)
+    for x in (3.0,9.0):
+        ax.annotate("", xy=(x, 1.64), xytext=(x, 2.04), arrowprops={"arrowstyle":"->","color":"#435565"})
+    box(.45, .44, 5.1, 1.14, "Encoder CTC head\nCollapse repeats and blanks", "#6c588c", "#f7f3fa", 10)
+    box(6.45, .44, 5.1, 1.14, "Causal decoder + encoder cross-attention\nTied Arabic output projection", "#6c588c", "#f7f3fa", 10)
     fig.tight_layout()
-    fig.savefig(dest, bbox_inches="tight")
+    path = Path(out_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, bbox_inches="tight", facecolor="white")
     plt.close(fig)
-    return str(dest)
+    return str(path)

@@ -3,6 +3,7 @@ reranking, multi-model ensembling, and lossless multiline document chunking.
 """
 from __future__ import annotations
 
+import math
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -41,14 +42,12 @@ def _phonetic_consistency_score(
     return float(scorer.score_candidate(source, candidate)["combined"])
 
 
-def _has_degenerate_repetition(seq: List[int], ngram: int = 8) -> bool:
-    """Detect looping repetition of the same character n-gram 3+ times consecutively."""
-    if len(seq) < ngram * 3:
-        return False
-    tail = seq[-ngram:]
-    if seq[-2 * ngram : -ngram] == tail and seq[-3 * ngram : -2 * ngram] == tail:
-        return True
-    return False
+def _close_repeating_beams(log_probs: torch.Tensor, seq: torch.Tensor, finished: torch.Tensor) -> torch.Tensor:
+    tail = seq[..., -8:]
+    repeated = (tail == seq[..., -16:-8]).all(-1) & (tail == seq[..., -24:-16]).all(-1) & ~finished
+    guarded = log_probs.masked_fill(repeated.unsqueeze(-1), float("-inf"))
+    guarded[..., EOS_ID] = torch.where(repeated, -20.0, guarded[..., EOS_ID])
+    return guarded
 
 
 @torch.inference_mode()
@@ -111,12 +110,7 @@ def beam_decode_batch(
 
         if repetition_guard and step >= 24:
             # Heavily penalize degenerate character-loop beams while closing them cleanly via EOS
-            ys_cpu = ys.tolist()
-            for bi in range(batch):
-                for ki in range(k):
-                    if not finished[bi, ki] and _has_degenerate_repetition(ys_cpu[bi][ki]):
-                        log_probs[bi, ki, :] = -1e4
-                        log_probs[bi, ki, EOS_ID] = -20.0
+            log_probs = _close_repeating_beams(log_probs, ys, forced_done)
 
         cand_scores = scores.unsqueeze(-1) + log_probs  # [B, K, V]
         cand_lens = lengths + (~finished).float()  # [B, K]
@@ -200,6 +194,8 @@ def ensemble_beam_decode_batch(
     if not strings:
         return []
     m_weights = list(weights) if weights else [1.0 / len(models)] * len(models)
+    if len(m_weights) != len(models) or any(w <= 0 or not math.isfinite(w) for w in m_weights):
+        raise ValueError("Specify one positive finite weight per model.")
     total_w = sum(m_weights)
     m_weights = [w / total_w for w in m_weights]
 
@@ -251,12 +247,7 @@ def ensemble_beam_decode_batch(
         log_probs[:, :, EOS_ID] = torch.where(forced_done, torch.zeros_like(log_probs[:, :, EOS_ID]), log_probs[:, :, EOS_ID])
 
         if repetition_guard and step >= 24:
-            ys_cpu = ys.tolist()
-            for bi in range(batch):
-                for ki in range(k):
-                    if not finished[bi, ki] and _has_degenerate_repetition(ys_cpu[bi][ki]):
-                        log_probs[bi, ki, :] = -1e4
-                        log_probs[bi, ki, EOS_ID] = -20.0
+            log_probs = _close_repeating_beams(log_probs, ys, forced_done)
 
         cand_scores = scores.unsqueeze(-1) + log_probs
         cand_lens = lengths + (~finished).float()
@@ -347,11 +338,16 @@ def translate_documents(
     phonetic_rerank_weight: float = 0.0,
     phonetic_model: Optional[StatisticalPhoneticModel] = None,
     max_chunk_chars: int = 240,
+    strategy: str = "autoregressive",
     use_amp: bool = False,
     amp_dtype: torch.dtype = torch.float16,
 ) -> List[str]:
     """Translate arbitrary short sentences or multiline documents cleanly with length-sorted batching and OOM recovery."""
     model_list = [models] if isinstance(models, nn.Module) else list(models)
+    if strategy not in ("autoregressive", "ctc_greedy"):
+        raise ValueError(f"Unknown decoding strategy: {strategy}")
+    if strategy == "ctc_greedy" and (len(model_list) != 1 or getattr(model_list[0], "ctc_head", None) is None):
+        raise ValueError("CTC decoding requires one checkpoint with a trained CTC head.")
     slots: List[List[str]] = [[] for _ in sources]
     pending: List[Tuple[int, int, int, str]] = []
 
@@ -367,6 +363,16 @@ def translate_documents(
     def _run_chunk(chunk_items: List[Tuple[int, int, int, str]]) -> List[str]:
         texts = [it[3] for it in chunk_items]
         try:
+            if strategy == "ctc_greedy":
+                model = model_list[0]
+                model.eval()
+                ids, boundaries, groups = _prepare_src_tensors(tokenizer, texts, device)
+                with torch.inference_mode(), torch.amp.autocast(device.type, enabled=use_amp and device.type == "cuda", dtype=amp_dtype):
+                    memory, pad_mask = model.encode(ids, boundaries, groups)
+                    logits = model.ctc_head(memory)
+                    logits[..., [BOS_ID, EOS_ID, UNK_ID]] = float("-inf")
+                    path = logits.argmax(-1).masked_fill(pad_mask, PAD_ID)
+                return [tokenizer.decode_target(torch.unique_consecutive(row).tolist()) for row in path.cpu()]
             if len(model_list) == 1:
                 return beam_decode_batch(
                     model_list[0], tokenizer, texts, device,

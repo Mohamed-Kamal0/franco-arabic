@@ -1,6 +1,8 @@
 """Exact corpus-level CER, WER, exact match, Myers edit-type decomposition, and paired bootstrap CI."""
 from __future__ import annotations
 
+from ..utils.io import sha256_json
+
 import random
 from collections import Counter
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -9,6 +11,15 @@ try:
     from rapidfuzz.distance.Levenshtein import distance as levenshtein_distance
 except ImportError:  # pragma: no cover
     from ..data.phonetic import fast_edit_distance as levenshtein_distance
+
+
+EVALUATION_PROTOCOL = "raw_unicode_corpus_cer_total_edits_div_total_ref_chars"
+
+
+def evaluation_identity(panel, full_rows):
+    return {"evaluation_protocol": EVALUATION_PROTOCOL,
+            "validation_panel_sha256": sha256_json([(r["ID"], r["Franco"], r["Egyptian"]) for r in panel]),
+            "full_validation_panel": len(panel) == full_rows}
 
 
 def word_edit_distance(ref_words: Sequence[str], hyp_words: Sequence[str]) -> int:
@@ -151,6 +162,10 @@ def paired_bootstrap_cer_ci(
     seed: int = 42,
 ) -> Dict[str, float]:
     """Paired document/sentence bootstrap 95% CI for CER(model) - CER(baseline)."""
+    if not (len(references) == len(preds_model) == len(preds_baseline)):
+        raise ValueError("Paired bootstrap requires identical document counts")
+    if not references or draws < 1:
+        raise ValueError("Paired bootstrap requires observations and positive draw count")
     deltas = [
         (
             len(r),
@@ -158,8 +173,6 @@ def paired_bootstrap_cer_ci(
         )
         for r, pm, pb in zip(references, preds_model, preds_baseline)
     ]
-    if not deltas:
-        return {"mean_diff": 0.0, "ci_low": 0.0, "ci_high": 0.0}
     rng = random.Random(seed)
     n = len(deltas)
     samples: List[float] = []

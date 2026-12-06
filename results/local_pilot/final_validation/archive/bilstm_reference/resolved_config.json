@@ -1,0 +1,140 @@
+{
+  "experiment_id": "02_bilstm_attention",
+  "model_name": "BiLSTM + Attention (Character Seq2Seq Baseline)",
+  "arch_version": "2.0",
+  "data": {
+    "variant": "gold_silver",
+    "use_confidence_weights": false,
+    "tokenizer": "char",
+    "lowercase_source": false,
+    "augment": false
+  },
+  "model": {
+    "arch": "bilstm_attention",
+    "emb_dim": 256,
+    "hidden_dim": 512,
+    "enc_layers": 2,
+    "dec_layers": 2,
+    "attn_type": "bahdanau",
+    "attn_dim": 256,
+    "dropout": 0.2,
+    "ctc_weight": 0.0
+  },
+  "training": {
+    "epochs": 12,
+    "lr": 0.001,
+    "weight_decay": 0.01,
+    "scheduler": "cosine",
+    "warmup_ratio": 0.05,
+    "min_lr_ratio": 0.05,
+    "label_smoothing": 0.05,
+    "grad_clip": 1.0,
+    "max_batch_size": 64,
+    "max_tokens": 8192,
+    "grad_accum": 2,
+    "patience": 4,
+    "ema_decay": 0.0,
+    "curriculum": false,
+    "checkpoint_every_steps": 500,
+    "keep_top_k": 3,
+    "eval_batch_size": 32,
+    "eval_beam_size": 1,
+    "final_beam_size": 4,
+    "length_penalty": 0.6,
+    "seed": 42
+  },
+  "modes": {
+    "smoke": {
+      "data": {
+        "max_rows": 512
+      },
+      "model": {
+        "emb_dim": 64,
+        "hidden_dim": 128,
+        "enc_layers": 1,
+        "dec_layers": 1
+      },
+      "training": {
+        "epochs": 2,
+        "max_batch_size": 32,
+        "max_tokens": 2048,
+        "grad_accum": 1,
+        "eval_max_rows": 16,
+        "final_beam_size": 2
+      }
+    },
+    "fast": {
+      "data": {
+        "max_rows": 50000
+      },
+      "model": {
+        "emb_dim": 192,
+        "hidden_dim": 384,
+        "enc_layers": 2,
+        "dec_layers": 2
+      },
+      "training": {
+        "epochs": 6,
+        "max_batch_size": 64,
+        "max_tokens": 6144,
+        "grad_accum": 2
+      }
+    },
+    "pilot": {
+      "data": {
+        "max_rows": 24000
+      },
+      "training": {
+        "epochs": 4,
+        "patience": 2,
+        "checkpoint_every_steps": 100
+      }
+    },
+    "recommended": {},
+    "max_perf": {
+      "model": {
+        "emb_dim": 320,
+        "hidden_dim": 640,
+        "enc_layers": 3,
+        "dec_layers": 2,
+        "dropout": 0.2
+      },
+      "training": {
+        "epochs": 16,
+        "max_tokens": 10240,
+        "ema_decay": 0.995
+      }
+    },
+    "alignment_pilot": {
+      "data": {
+        "max_rows": 10000,
+        "augment": false,
+        "use_confidence_weights": false
+      },
+      "model": {
+        "emb_dim": 64,
+        "hidden_dim": 128,
+        "enc_layers": 1,
+        "dec_layers": 1
+      },
+      "training": {
+        "epochs": 6,
+        "lr": 0.0015,
+        "max_tokens": 3072,
+        "max_batch_size": 48,
+        "eval_batch_size": 48,
+        "final_beam_size": 1,
+        "checkpoint_decoder": "autoregressive",
+        "compare_ctc_decoding": false,
+        "keep_top_k": 1,
+        "grad_accum": 1,
+        "ema_decay": 0.98,
+        "checkpoint_every_steps": 100,
+        "gold_finetune_epochs": 0,
+        "curriculum": false,
+        "checkpoint_averaging": false,
+        "tune_decoding_on_val": false
+      }
+    }
+  }
+}

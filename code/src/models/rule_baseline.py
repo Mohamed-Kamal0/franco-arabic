@@ -291,6 +291,7 @@ class RuleBasedPhoneticBaseline:
     """Fast, zero-parameter rule-based phonetic baseline for academic benchmarking."""
 
     arch_name = "rule_based_phonetic"
+    word = staticmethod(_transliterate_word)
 
     def transliterate_line(self, text: str) -> str:
         s = basic_unicode_clean(text or "")
@@ -311,11 +312,11 @@ class RuleBasedPhoneticBaseline:
                 and re.fullmatch(r"[A-Za-z0-9']+", tokens[i + 2])
                 and not _PURE_NUMBER_RX.match(tokens[i + 2])
             ):
-                out.append("ال" + _transliterate_word(tokens[i + 2]))
+                out.append("ال" + self.word(tokens[i + 2]))
                 i += 3
                 continue
             if re.fullmatch(r"[A-Za-z0-9']+", tok):
-                out.append(_transliterate_word(tok))
+                out.append(self.word(tok))
             else:
                 out.append("".join(_PUNCT_MAP.get(c, c) for c in tok))
             i += 1
@@ -330,3 +331,30 @@ class RuleBasedPhoneticBaseline:
 
     def transliterate_batch(self, docs: Sequence[str]) -> List[str]:
         return [self.transliterate_document(d) for d in docs]
+
+
+class StatisticalBackoffBaseline(RuleBasedPhoneticBaseline):
+    """Use the exported word and context-dependent emission tables from the training partition."""
+    arch_name = "statistical_backoff"
+
+    def __init__(self, stats):
+        self.stats = stats
+
+    def word(self, raw):
+        from ..data.phonetic import PHONETIC_UNITS_RX
+        word = raw.lower()
+        if word.isdigit() or word in _CORE_LEXICON:
+            return _transliterate_word(raw)
+        prior = self.stats.word_prior.get(word, {})
+        if prior and max(prior.values()) >= 0.8:
+            return max(prior, key=prior.get)
+        units = PHONETIC_UNITS_RX.findall(word)
+        padded = ["^", *units, "$"]
+        emissions = []
+        for i, unit in enumerate(units):
+            context = "|".join(padded[i:i+3])
+            votes = self.stats.ctx_logp.get(context) or self.stats.uni_logp.get(unit)
+            if not votes:
+                return _transliterate_word(raw)
+            emissions.append(max(votes, key=votes.get))
+        return "".join(emissions) or _transliterate_word(raw)

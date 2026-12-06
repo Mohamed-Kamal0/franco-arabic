@@ -31,12 +31,12 @@ def verify_checkpoint_compatibility(
 ) -> None:
     ckpt_dfp = ckpt.get("dataset_fingerprint")
     ckpt_sfp = ckpt.get("split_fingerprint")
-    if ckpt_dfp and dataset_fingerprint and ckpt_dfp != dataset_fingerprint:
+    if dataset_fingerprint and ckpt_dfp != dataset_fingerprint:
         raise ValueError(
-            f"Checkpoint dataset fingerprint mismatch! Checkpoint={ckpt_dfp[:16]}, Current={dataset_fingerprint[:16]}. "
+            f"Checkpoint dataset fingerprint mismatch! Checkpoint={str(ckpt_dfp)[:16]}, Current={dataset_fingerprint[:16]}. "
             "Attach the exact cleaned dataset used to create this checkpoint."
         )
-    if ckpt_sfp and split_fingerprint and ckpt_sfp != split_fingerprint:
+    if split_fingerprint and ckpt_sfp != split_fingerprint:
         raise ValueError(
             f"Checkpoint split fingerprint mismatch! Checkpoint={ckpt_sfp}, Current={split_fingerprint}."
         )

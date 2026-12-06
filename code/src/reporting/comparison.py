@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import csv
 import json
+import math
+from ..utils.io import sha256_json
+from ..evaluation.metrics import EVALUATION_PROTOCOL, compute_corpus_metrics, paired_bootstrap_cer_ci
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -11,13 +14,11 @@ from ..utils.io import atomic_write_json, atomic_write_text
 from .charts import plot_comparison_charts
 
 EXPECTED_CORE_EXPERIMENTS = (
-    "00_rule_based_phonetic",
-    "01_bilstm_attention",
-    "02_char_transformer",
-    "03a_char_cnn_transformer",
-    "03b_char_phonetic_transformer",
-    "03c_char_phonetic_cnn_transformer",
-    "04_best_optimized_model",
+    "01_rule_based_phonetic",
+    "03_char_transformer",
+    "05_char_cnn_transformer",
+    "06_char_phonetic_cnn_transformer",
+    "07_best_optimized_model",
 )
 
 
@@ -34,7 +35,7 @@ def discover_experiments(search_roots: Sequence[Path | str]) -> List[Path]:
             for mf in p.rglob("metrics.json"):
                 if (mf.parent / "experiment_metadata.json").is_file() or (mf.parent / "model_config.json").is_file():
                     found.add(mf.parent.resolve())
-    return sorted(found)
+    return sorted(d for d in found if "locked_test" not in d.parts)
 
 
 def _read_history_csv(path: Path) -> List[Dict[str, Any]]:
@@ -54,13 +55,13 @@ def _read_history_csv(path: Path) -> List[Dict[str, Any]]:
     return rows
 
 
-def _read_predictions_csv(path: Path, limit: int = 20) -> List[Dict[str, str]]:
+def _read_predictions_csv(path: Path, limit: Optional[int] = None) -> List[Dict[str, str]]:
     if not path.is_file():
         return []
     out: List[Dict[str, str]] = []
     with path.open("r", encoding="utf-8-sig", newline="") as f:
         for i, r in enumerate(csv.DictReader(f)):
-            if i >= limit:
+            if limit is not None and i >= limit:
                 break
             out.append(dict(r))
     return out
@@ -80,15 +81,15 @@ def compare_and_rank(
     exp_dirs = discover_experiments(search_roots)
     loaded: List[Dict[str, Any]] = []
     histories: Dict[str, List[Dict[str, Any]]] = {}
+    predictions: Dict[str, List[str]] = {}
+    references: Dict[str, List[str]] = {}
     pred_samples: Dict[str, List[Dict[str, str]]] = {}
 
     fp_counter: Counter = Counter()
     seen_eids: set[str] = set()
-    raw_completed_ids: set[str] = set()
     for d in exp_dirs:
         m = json.loads((d / "metrics.json").read_text(encoding="utf-8"))
         raw_eid = str(m.get("experiment_id", d.name))
-        raw_completed_ids.add(raw_eid)
         eid = raw_eid
         if eid in seen_eids:
             cand = f"{raw_eid}__{d.name}"
@@ -100,7 +101,34 @@ def compare_and_rank(
         seen_eids.add(eid)
         dfp = m.get("dataset_fingerprint", "unknown")
         sfp = m.get("split_fingerprint", "unknown")
-        fp_counter[(dfp, sfp)] += 1
+        panel_id = m.get("validation_panel_sha256")
+        protocol = m.get("evaluation_protocol")
+        full = m.get("full_validation_panel", False)
+        rows = _read_predictions_csv(d / "predictions.csv")
+        verified_scores = False
+        if rows and all({"ID","source","reference","prediction"} <= r.keys() for r in rows):
+            refs = [r["reference"] for r in rows]
+            preds = [r["prediction"] for r in rows]
+            observed_panel = sha256_json([(r["ID"], r["source"], r["reference"]) for r in rows])
+            counts = compute_corpus_metrics(refs, preds)
+            logged = m.get("validation", {})
+            verified_scores = (observed_panel == panel_id and
+                all(counts[k] == logged.get(k) for k in
+                    ("rows", "char_edits", "ref_chars", "word_edits", "ref_words", "exact_matches")) and
+                all(math.isclose(counts[k], logged.get(k, -1), abs_tol=1e-12) for k in ("CER","WER","exact_match")))
+            if verified_scores:
+                references[eid], predictions[eid] = refs, preds
+        if verified_scores and panel_id and protocol == EVALUATION_PROTOCOL and (not expected_dataset_fingerprint or dfp == expected_dataset_fingerprint):
+            fp_counter[(dfp, sfp, panel_id, full)] += 1
+        meta_path = d / "experiment_metadata.json"
+        meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.is_file() else {}
+        hp = meta.get("hyperparameters", {})
+        backbone = {k: v for k, v in hp.get("model", {}).items() if k in
+                    ("d_model","nhead","enc_layers","dec_layers","ffn_dim","dropout","activation","norm_type",
+                     "use_rope","use_diagonal_bias","diag_bias_init","ctc_weight")}
+        train = {k:v for k,v in hp.get("training", {}).items() if k != "data_config"}
+        budget = [backbone, train, hp.get("data"), meta.get("world_size"), m.get("training_rows")]
+        clean_control = [hp.get("model"), train, {k:v for k,v in hp.get("data", {}).items() if k != "variant"}]
         val = m.get("validation", {})
         test = m.get("test") or {}
         mcfg = json.loads((d / "model_config.json").read_text(encoding="utf-8")) if (d / "model_config.json").is_file() else {}
@@ -117,6 +145,7 @@ def compare_and_rank(
             }
         else:
             feat_flags = {"use_cnn": False, "use_phonetic_features": False, "use_word_boundaries": False, "use_word_pooling": False}
+        feat_flags["use_emission_prior"] = bool(mcfg.get("use_emission_prior", False))
         entry = {
             "experiment_id": eid,
             "model_name": m.get("model_name", m.get("arch", eid)),
@@ -150,23 +179,33 @@ def compare_and_rank(
             "result_dir": str(d),
             "best_checkpoint": str(d / "best_model.pt") if (d / "best_model.pt").is_file() else None,
             "status": "completed",
+            "full_panel": full, "panel_id": panel_id, "protocol": protocol,
+            "budget": sha256_json(budget), "clean_control": sha256_json(clean_control),
         }
+        entry["prediction_scores_verified"] = verified_scores
+        entry["source_experiment_id"] = raw_eid
+        entry["decoding_trials"] = m.get("decoding_trials", [])
+        error_path = d / "error_analysis.json"
+        entry["edit_categories"] = (json.loads(error_path.read_text(encoding="utf-8")).get("edit_categories", {})
+                                   if error_path.is_file() else {})
         loaded.append(entry)
         histories[eid] = _read_history_csv(d / "training_history.csv")
-        pred_samples[eid] = _read_predictions_csv(d / "predictions.csv", limit=15)
+        pred_samples[eid] = rows[:15]
 
     # Determine canonical fingerprint for fair ranking
     canonical_dfp = expected_dataset_fingerprint
     canonical_sfp = None
-    if canonical_dfp is None and fp_counter:
-        (canonical_dfp, canonical_sfp), _ = fp_counter.most_common(1)[0]
-
+    canonical_panel = None
+    if fp_counter:
+        # A full frozen panel takes precedence over smoke subsets. Never use scores to pick a cohort.
+        canonical_dfp, canonical_sfp, canonical_panel, _ = max(fp_counter, key=lambda k: (k[3], fp_counter[k], k[:3]))
     compatible: List[Dict[str, Any]] = []
     incompatible: List[Dict[str, Any]] = []
     for e in loaded:
-        is_compat = (canonical_dfp is None) or (e["dataset_fingerprint"] == canonical_dfp)
-        if canonical_sfp and e["split_fingerprint"] != canonical_sfp:
-            is_compat = False
+        is_compat = (e["prediction_scores_verified"] and e["dataset_fingerprint"] == canonical_dfp and e["split_fingerprint"] == canonical_sfp
+                     and e["panel_id"] is not None and e["panel_id"] == canonical_panel
+                     and e["protocol"] == EVALUATION_PROTOCOL and isinstance(e["val_cer"], (float, int))
+                     and math.isfinite(e["val_cer"]) and e["val_cer"] >= 0)
         e["fingerprint_compatible"] = is_compat
         if is_compat:
             compatible.append(e)
@@ -186,8 +225,21 @@ def compare_and_rank(
     for rank_i, row in enumerate(compatible, start=1):
         row["rank"] = rank_i
 
+    if compatible:
+        lead = compatible[0]["experiment_id"]
+        for row in compatible[1:]:
+            other = row["experiment_id"]
+            row["cer_difference_to_leader"] = {
+                "difference": row["val_cer"] - compatible[0]["val_cer"],
+                **paired_bootstrap_cer_ci(references[lead], predictions[other], predictions[lead])
+            }
+
     # Mark pending core models cleanly without fabricating numbers
-    completed_ids = raw_completed_ids | {r["experiment_id"] for r in loaded}
+    completed_ids = {r["source_experiment_id"] for r in compatible}
+    canonical_runs = {"rule_based_phonetic":"01_rule_based_phonetic", "statistical_backoff":"01_statistical_backoff",
+                      "char_transformer":"03_char_transformer", "char_cnn_transformer":"05_char_cnn_transformer",
+                      "hybrid_cnn_transformer":"06_char_phonetic_cnn_transformer"}
+    completed_ids.update(canonical_runs.get(r["arch"]) for r in compatible if r["full_panel"])
     pending = [
         {"experiment_id": cid, "status": "pending_kaggle_execution"}
         for cid in EXPECTED_CORE_EXPERIMENTS
@@ -221,14 +273,17 @@ def compare_and_rank(
 
     best_overall = compatible[0] if compatible else None
     best_char_tf = _best_matching(
-        lambda r: r["arch"] == "char_transformer"
+        lambda r: r["arch"] == "char_transformer" and r["data_variant"] == "gold_silver" and not r["augmentation_enabled"]
         or (
             r["arch"] in ("char_cnn_transformer", "char_phonetic_transformer", "char_phonetic_cnn_transformer", "hybrid_cnn_transformer")
             and not r["model_feature_flags"]["use_cnn"]
             and not r["model_feature_flags"]["use_phonetic_features"]
         )
     )
-    best_char_cnn = _best_matching(
+    def _matched_transformer(pred):
+        return _best_matching(lambda r: best_char_tf is not None and r["budget"] == best_char_tf["budget"] and pred(r))
+
+    best_char_cnn = _matched_transformer(
         lambda r: r["arch"] == "char_cnn_transformer"
         or (
             r["arch"] in ("char_phonetic_cnn_transformer", "hybrid_cnn_transformer")
@@ -236,7 +291,7 @@ def compare_and_rank(
             and not r["model_feature_flags"]["use_phonetic_features"]
         )
     )
-    best_char_phon = _best_matching(
+    best_char_phon = _matched_transformer(
         lambda r: r["arch"] == "char_phonetic_transformer"
         or (
             r["arch"] in ("char_phonetic_cnn_transformer", "hybrid_cnn_transformer")
@@ -244,7 +299,7 @@ def compare_and_rank(
             and r["model_feature_flags"]["use_phonetic_features"]
         )
     )
-    best_hybrid = _best_matching(
+    best_hybrid = _matched_transformer(
         lambda r: r["arch"] in ("char_phonetic_cnn_transformer", "hybrid_cnn_transformer")
         and r["model_feature_flags"]["use_cnn"]
         and r["model_feature_flags"]["use_phonetic_features"]
@@ -271,7 +326,12 @@ def compare_and_rank(
     ]
     completed_tf = [fv for fv in factorial_variants if fv["entry"] is not None and fv["entry"].get("val_cer") is not None]
     best_tf_variant = min(completed_tf, key=lambda fv: fv["entry"]["val_cer"]) if completed_tf else None
+    ordered_tf = sorted(completed_tf, key=lambda fv: (fv["entry"]["val_cer"], fv["entry"]["val_wer"], fv["arch"]))
+    full_comparison = bool(ordered_tf) and all(fv["entry"]["full_panel"] for fv in ordered_tf)
+    shortlist = [fv["arch"] for fv in ordered_tf[:3]] if full_comparison else []
     factorial_summary = {
+        "kaggle_shortlist_by_validation_cer": shortlist,
+        "compared_families": len(completed_tf),
         "reference_char_transformer_cer": base_cer,
         "variants": [
             {
@@ -282,13 +342,7 @@ def compare_and_rank(
                 "val_wer": fv["entry"]["val_wer"] if fv["entry"] else None,
                 "trainable_params": fv["entry"]["trainable_params"] if fv["entry"] else None,
                 "delta_vs_char_tf": fv["delta_vs_char_tf"],
-                "retained": bool(
-                    fv["entry"] is not None
-                    and (
-                        fv["arch"] == "char_transformer"
-                        or (fv["delta_vs_char_tf"] is not None and fv["delta_vs_char_tf"] < 0.0)
-                    )
-                ),
+                "retained": fv["arch"] in shortlist,
             }
             for fv in factorial_variants
         ],
@@ -300,7 +354,7 @@ def compare_and_rank(
     # Ablation deltas (strictly from real measured experiments!)
     basic_run = _best_matching(lambda r: r["data_variant"] == "basic")
     adv_same_arch = (
-        _best_matching(lambda r: r["arch"] == basic_run["arch"] and r["data_variant"] != "basic")
+        _best_matching(lambda r: r["arch"] == basic_run["arch"] and r["data_variant"] == "gold_silver" and r["clean_control"] == basic_run["clean_control"])
         if basic_run
         else None
     )
@@ -315,8 +369,8 @@ def compare_and_rank(
         else None
     )
 
-    target_achieved = bool(best_overall and best_overall["val_cer"] is not None and best_overall["val_cer"] < 0.06)
-    stretch_achieved = bool(best_overall and best_overall["val_cer"] is not None and best_overall["val_cer"] < 0.04)
+    target_achieved = bool(best_overall and best_overall["full_panel"] and best_overall["val_cer"] is not None and best_overall["val_cer"] < 0.06)
+    stretch_achieved = bool(best_overall and best_overall["full_panel"] and best_overall["val_cer"] is not None and best_overall["val_cer"] < 0.04)
 
     charts = plot_comparison_charts(compatible, {r["experiment_id"]: histories.get(r["experiment_id"], []) for r in compatible}, out / "charts")
 
@@ -354,7 +408,9 @@ def compare_and_rank(
     }
 
     atomic_write_json(out / "comparison_summary.json", summary)
-    if best_overall:
+    # Preserve rule and restricted-panel results in the table; promote a model only on the complete panel.
+    winner = best_overall if best_overall and best_overall["full_panel"] else None
+    if winner:
         atomic_write_json(
             out / "winner_config.json",
             {
@@ -369,6 +425,17 @@ def compare_and_rank(
             },
         )
 
+    else:
+        (out / "winner_config.json").unlink(missing_ok=True)
+
+    neural = next((r for r in compatible if r["best_checkpoint"] and r["full_panel"]), None)
+    if neural:
+        atomic_write_json(out / "neural_candidate.json", {
+            k: neural[k] for k in ("experiment_id", "arch", "model_feature_flags", "val_cer",
+                                   "dataset_fingerprint", "split_fingerprint")})
+    else:
+        (out / "neural_candidate.json").unlink(missing_ok=True)
+    atomic_write_json(out / "kaggle_shortlist.json", {"dataset_fingerprint": canonical_dfp, "panel_sha256": canonical_panel, "ranked_architectures": shortlist, "compared_families": len(completed_tf)})
     # Export CSV leaderboard
     csv_fields = [
         "rank", "experiment_id", "arch", "data_variant", "val_cer", "val_wer",
@@ -408,13 +475,13 @@ def compare_and_rank(
                 f"{r['trainable_params']:,} | {r['training_time_seconds']/60:.1f}m | {r['inference_chars_per_second']:.0f} |"
             )
     else:
-        md_lines.append("_No completed experiments found yet. Run Notebooks 01–04 on Kaggle and re-run Notebook 05._")
+        md_lines.append("_No completed experiments found yet. Run Notebooks 01–07 on Kaggle and re-run Notebook 08._")
 
     md_lines += [
         "",
         "## Controlled 4-Way Transformer Factorial Comparison",
         "",
-        "| Variant | Experiment ID | Val CER ↓ | Δ vs. Char TF | Val WER ↓ | Params | Retain? |",
+        "| Variant | Experiment ID | Val CER ↓ | Δ vs. Char TF | Val WER ↓ | Params | Kaggle shortlist |",
         "|---|---|---:|---:|---:|---:|---|",
     ]
     for fv in factorial_summary["variants"]:
@@ -424,9 +491,7 @@ def compare_and_rank(
             else "Pending"
         )
         p_str = f"{fv['trainable_params']:,}" if fv["trainable_params"] is not None else "—"
-        ret_s = "YES (Reference)" if fv["arch"] == "char_transformer" and fv["val_cer"] is not None else (
-            "YES (Improves CER)" if fv["retained"] else ("Pending" if fv["val_cer"] is None else "NO (Drop)")
-        )
+        ret_s = ("Top three" if fv["retained"] else ("Outside shortlist" if fv["val_cer"] is not None and shortlist else "Pending"))
         md_lines.append(
             f"| {fv['variant']} | `{fv['experiment_id'] or 'Pending'}` | "
             f"{_fmt_pct_md(fv['val_cer'], 'Pending')} | {delta_s} | {_fmt_pct_md(fv['val_wer'], 'Pending')} | "
@@ -442,8 +507,58 @@ def compare_and_rank(
         md_lines += ["", "## Flagged Incompatible Experiments (Excluded from Ranking)", ""]
         for inc in incompatible:
             md_lines.append(
-                f"- `{inc['experiment_id']}` (dataset fingerprint `{inc['dataset_fingerprint'][:12]}` != canonical `{str(canonical_dfp)[:12]}`)"
+                f"- `{inc['experiment_id']}` (check dataset, split, evaluated panel, protocol and finite validation metrics)"
             )
 
     atomic_write_text(out / "leaderboard.md", "\n".join(md_lines) + "\n")
+    return summary
+
+
+def evaluate_locked_winner(summary, data_dir, out_dir, code_dir):
+    """Score only the already selected winner and attach its internal test result to the report."""
+    import subprocess
+    import sys
+    from ..data.dataset import verify_cleaned_dataset
+    out_dir = Path(out_dir)
+    verified = verify_cleaned_dataset(data_dir)
+    if not verified["split_manifest"].get("test_has_labels"):
+        raise ValueError("The official hidden set has no references. Generate a submission with predict.py.")
+    winner = json.loads((out_dir / "winner_config.json").read_text(encoding="utf-8"))
+    row = summary["leaderboard"][0]
+    if not row["full_panel"] or winner["experiment_id"] != row["experiment_id"]:
+        raise ValueError("Final evaluation requires a full-panel validation selection.")
+    previous = out_dir / "locked_test_result.json"
+    if previous.exists():
+        lock = json.loads(previous.read_text(encoding="utf-8"))
+        if lock["selection"] != winner:
+            raise ValueError("This output already contains a different locked selection")
+    dest = out_dir / "locked_test"
+    if previous.exists():
+        test = lock["test"]
+    elif row["arch"] in ("rule_based_phonetic", "statistical_backoff"):
+        from eval_rule_baseline import run_rule_baseline
+        test = run_rule_baseline(data_dir=data_dir, out_dir=dest, eval_test=True, statistical=row["arch"] == "statistical_backoff")["test"]
+    else:
+        subprocess.run([sys.executable, str(Path(code_dir) / "evaluate.py"), "--models", row["best_checkpoint"],
+                        "--split", "test", "--data", str(data_dir), "--out", str(dest)], check=True)
+        test = json.loads((dest / "test_evaluation.json").read_text(encoding="utf-8"))["overall"]
+    row.update(test_cer=test["CER"], test_wer=test["WER"], test_exact_match=test["exact_match"])
+    summary["highlights"]["best_overall"] = row
+    table = out_dir / "leaderboard.csv"
+    with table.open(encoding="utf-8", newline="") as f:
+        fields = csv.DictReader(f).fieldnames
+    with table.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(summary["leaderboard"])
+    report = out_dir / "leaderboard.md"
+    lines = report.read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith(f"| 1 | {row['experiment_id']} |"):
+            cells = line.split("|")
+            cells[8] = f" {test['CER']:.2%} "
+            lines[i] = "|".join(cells)
+    atomic_write_text(report, "\n".join(lines) + "\n")
+    atomic_write_json(out_dir / "locked_test_result.json", {"selection": winner, "test": test})
+    atomic_write_json(out_dir / "comparison_summary.json", summary)
     return summary

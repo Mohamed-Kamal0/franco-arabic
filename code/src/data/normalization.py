@@ -42,13 +42,8 @@ AR_VARIANT_MAP = str.maketrans(
         "ے": "ي",
         "ۀ": "ة",
         "ٱ": "ا",
-        "پ": "ب",
-        "ڤ": "ف",
-        "گ": "ج",
-        "چ": "ج",
         "ڈ": "د",
         "ڑ": "ر",
-        "ژ": "ز",
     }
 )
 
@@ -93,7 +88,7 @@ CODE_OR_DICT_RX = re.compile(
 )
 # Garbled LLM Arabizi like t5'6ee3, 7'6a'6'6, 2an'6'6, b3'5'5
 GARBLED_FRANCO_RX = re.compile(
-    r"[2356789]'[2356789]|(?:[2356789]'|'[2356789]){2,}|5'|"
+    r"(?!3'6)[2356789]'[2356789]|(?:[2356789]'|'[2356789]){2,}|5'|"
     r"[a-z0-9]+'[a-z0-9]+'[a-z0-9]+|"
     r"\b[a-z]*[2356789]{3,}[a-z]+\b|"
     r"\b[a-z]{1,2}[2356789]'[2356789]'[a-z0-9']*\b",
@@ -364,7 +359,7 @@ def is_markup_or_spam(text: str) -> bool:
 
 
 def extract_source_numbers(text: str) -> List[str]:
-    cleaned = SRC_THOUSANDS_RX.sub("", text)
+    cleaned = SRC_THOUSANDS_RX.sub("", text.translate(AR_TO_ASCII_DIGITS))
     return [m.group(2) or m.group(3) or m.group(4) for m in SRC_NUM_RX.finditer(cleaned)]
 
 

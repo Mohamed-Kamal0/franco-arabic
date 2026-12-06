@@ -1,0 +1,4 @@
+{
+  "arch": "rule_based_phonetic",
+  "deterministic_rules": true
+}

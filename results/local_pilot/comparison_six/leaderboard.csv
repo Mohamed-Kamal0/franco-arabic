@@ -1,0 +1,7 @@
+rank,experiment_id,arch,data_variant,val_cer,val_wer,val_exact_match,test_cer,trainable_params,training_time_seconds,inference_chars_per_second,peak_gpu_memory_mb,execution_mode
+1,00_rule_based_phonetic,rule_based_phonetic,none_zero_shot,0.2921111550111945,0.7593984962406015,0.0,,0,0.0,536336.8,0.0,deterministic
+2,local_char_cnn_transformer_gold_silver,char_cnn_transformer,gold_silver,1.039839325694719,1.4962406015037595,0.0,,236175,40.43,2352.5,124.49,smoke
+3,local_char_transformer_gold_silver,char_transformer,gold_silver,1.285855393125247,1.6806489908982984,0.0,,213391,44.18,2600.0,123.83,smoke
+4,local_char_phonetic_transformer_gold_silver,char_phonetic_transformer,gold_silver,1.3922033451863558,1.6893549663632765,0.0,,226256,39.89,2537.1,124.49,smoke
+5,local_hybrid_cnn_transformer_gold_silver,hybrid_cnn_transformer,gold_silver,1.4166995917292242,1.6719430154333201,0.0,,249040,41.98,2375.3,124.85,smoke
+6,local_char_transformer_basic,char_transformer,basic,1.4542341630449098,1.6422635536208943,0.0,,213391,38.77,2483.0,124.49,smoke
