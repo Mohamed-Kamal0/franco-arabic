@@ -1,0 +1,45 @@
+{
+  "checkpoint": "09",
+  "checkpoint_sha256": "753568eb58f0b29f45cae1f28f1607ffc6b23fb464f3f0b5fccedc15197b1540",
+  "selection": "same 64 retained validation documents as notebook_05_09_validation_check.json, ID order and original-reference baseline metrics verified",
+  "references": "original Egyptian text",
+  "validation_ids_sha256": "069113c6330fd500718d6e1dcb5cbfbecb4143203efe8a65651aa0ac0ee9b7d0",
+  "decoder": {
+    "strategy": "autoregressive",
+    "beam_size": 3,
+    "length_penalty": 0.6,
+    "phonetic_rerank_weight": 0,
+    "batch_size": 12,
+    "use_amp": false
+  },
+  "preprocessing": "notebook 00 unlabeled-test rule: splitlines, normalize_source per line with lowercase=False and cap_repeats=True, join with LF; normal chunking and tokenization follow",
+  "counts": {
+    "source_string_changed": 11,
+    "chunk_list_changed": 11,
+    "encoded_chunks_or_joins_changed": 0
+  },
+  "baseline": {
+    "rows": 64,
+    "char_edits": 10517,
+    "ref_chars": 120677,
+    "word_edits": 3265,
+    "ref_words": 20556,
+    "exact_matches": 0,
+    "CER": 0.08714999544237924,
+    "WER": 0.15883440358046313,
+    "exact_match": 0.0
+  },
+  "preclean_franco": {
+    "rows": 64,
+    "char_edits": 10517,
+    "ref_chars": 120677,
+    "word_edits": 3265,
+    "ref_words": 20556,
+    "exact_matches": 0,
+    "CER": 0.08714999544237924,
+    "WER": 0.15883440358046313,
+    "exact_match": 0.0
+  },
+  "changed_predictions": 0,
+  "document_edits_for_changed_predictions": []
+}

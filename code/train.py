@@ -16,7 +16,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True, help="Output directory for checkpoints & standardized results")
     parser.add_argument(
         "--mode",
-        choices=("smoke", "fast", "pilot", "alignment_pilot", "refinement_pilot", "recommended", "max_perf"),
+        choices=("finetune", "short_finetune", "one_session", "smoke", "fast", "pilot", "alignment_pilot", "refinement_pilot", "recommended", "max_perf"),
         default="recommended",
         help="Execution budget preset",
     )
@@ -28,7 +28,10 @@ def main() -> None:
     parser.add_argument("--init-from", type=Path, default=None, help="Initialize weights from an existing best_model.pt")
     parser.add_argument("--eval-test", action="store_true", help="Also evaluate held-out test.parquet (use ONLY after finalizing model!)")
     parser.add_argument("--cpu", action="store_true", help="Force CPU execution")
+    parser.add_argument("--finalize-only", action="store_true", help="Load the saved run and export final validation results without further training")
     args = parser.parse_args()
+    if args.finalize_only:
+        args.resume = True
 
     data_dir = discover_cleaned_dataset(args.data)
     overrides = {}
@@ -52,6 +55,7 @@ def main() -> None:
         eval_test=args.eval_test,
         init_from_checkpoint=args.init_from,
         cli_overrides=overrides or None,
+        finalize_only=args.finalize_only,
     )
     if result:
         print(json.dumps(result["validation"], indent=2, ensure_ascii=False), flush=True)

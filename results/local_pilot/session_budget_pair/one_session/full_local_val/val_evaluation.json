@@ -1,0 +1,549 @@
+{
+  "split": "val",
+  "checkpoints": [
+    "results\\local_pilot\\session_budget_pair\\one_session\\best_model.pt"
+  ],
+  "dataset_fingerprint": "a732e550962ea752fec6ca845a7a7fea4569f275708a09d332a69eed3210bf39",
+  "decoding": {
+    "strategy": "ctc_greedy",
+    "beam_size": 1,
+    "length_penalty": 0.0,
+    "phonetic_rerank_weight": 0.0
+  },
+  "elapsed_seconds": 1.42,
+  "overall": {
+    "rows": 114,
+    "char_edits": 47593,
+    "ref_chars": 155610,
+    "word_edits": 26750,
+    "ref_words": 26759,
+    "exact_matches": 0,
+    "CER": 0.30584795321637426,
+    "WER": 0.999663664561456,
+    "exact_match": 0.0,
+    "insertions": 9517,
+    "deletions": 19003,
+    "substitutions": 19073,
+    "insertion_rate": 0.06115930852772958,
+    "deletion_rate": 0.12211940106676948,
+    "substitution_rate": 0.1225692436218752
+  },
+  "edit_categories": {
+    "vowel_letter_edits": 23376,
+    "heh_teh_marbuta_edits": 6549,
+    "hamza_edits": 4018,
+    "whitespace_edits": 4645,
+    "digit_script_edits": 680,
+    "punctuation_edits": 1247
+  },
+  "slices": {
+    "contains_digraphs": {
+      "rows": 114,
+      "char_edits": 47593,
+      "ref_chars": 155610,
+      "word_edits": 26750,
+      "ref_words": 26759,
+      "exact_matches": 0,
+      "CER": 0.30584795321637426,
+      "WER": 0.999663664561456,
+      "exact_match": 0.0
+    },
+    "contains_franco_digits": {
+      "rows": 113,
+      "char_edits": 47540,
+      "ref_chars": 155468,
+      "word_edits": 26716,
+      "ref_words": 26736,
+      "exact_matches": 0,
+      "CER": 0.30578639977358685,
+      "WER": 0.9992519449431478,
+      "exact_match": 0.0
+    },
+    "length_long": {
+      "rows": 109,
+      "char_edits": 47438,
+      "ref_chars": 155127,
+      "word_edits": 26674,
+      "ref_words": 26676,
+      "exact_matches": 0,
+      "CER": 0.30580105333049695,
+      "WER": 0.9999250262408157,
+      "exact_match": 0.0
+    },
+    "length_medium": {
+      "rows": 4,
+      "char_edits": 149,
+      "ref_chars": 462,
+      "word_edits": 72,
+      "ref_words": 79,
+      "exact_matches": 0,
+      "CER": 0.3225108225108225,
+      "WER": 0.9113924050632911,
+      "exact_match": 0.0
+    },
+    "length_short": {
+      "rows": 1,
+      "char_edits": 6,
+      "ref_chars": 21,
+      "word_edits": 4,
+      "ref_words": 4,
+      "exact_matches": 0,
+      "CER": 0.2857142857142857,
+      "WER": 1.0,
+      "exact_match": 0.0
+    },
+    "mode_franco": {
+      "rows": 100,
+      "char_edits": 40829,
+      "ref_chars": 132996,
+      "word_edits": 22745,
+      "ref_words": 22813,
+      "exact_matches": 0,
+      "CER": 0.3069941953141448,
+      "WER": 0.997019243413843,
+      "exact_match": 0.0
+    },
+    "mode_mixed": {
+      "rows": 14,
+      "char_edits": 6764,
+      "ref_chars": 22614,
+      "word_edits": 4005,
+      "ref_words": 3946,
+      "exact_matches": 0,
+      "CER": 0.29910674803219245,
+      "WER": 1.014951849974658,
+      "exact_match": 0.0
+    },
+    "ref_quality_gold": {
+      "rows": 112,
+      "char_edits": 47463,
+      "ref_chars": 155264,
+      "word_edits": 26696,
+      "ref_words": 26706,
+      "exact_matches": 0,
+      "CER": 0.30569224031327286,
+      "WER": 0.9996255523103422,
+      "exact_match": 0.0
+    },
+    "ref_quality_silver": {
+      "rows": 2,
+      "char_edits": 130,
+      "ref_chars": 346,
+      "word_edits": 54,
+      "ref_words": 53,
+      "exact_matches": 0,
+      "CER": 0.37572254335260113,
+      "WER": 1.0188679245283019,
+      "exact_match": 0.0
+    }
+  },
+  "word_slices": {
+    "ambiguous_phonetic_words": {
+      "tokens": 23506,
+      "edits": 41201,
+      "chars": 111938,
+      "CER": 0.3680698243670603,
+      "exact_word_accuracy": 0.14515442865651323
+    },
+    "digraph_words": {
+      "tokens": 3091,
+      "edits": 8605,
+      "chars": 16426,
+      "CER": 0.5238646048946791,
+      "exact_word_accuracy": 0.003235198964736331
+    },
+    "english_loanwords": {
+      "tokens": 21,
+      "edits": 29,
+      "chars": 106,
+      "CER": 0.27358490566037735,
+      "exact_word_accuracy": 0.047619047619047616
+    },
+    "franco_digit_words": {
+      "tokens": 8418,
+      "edits": 16067,
+      "chars": 43352,
+      "CER": 0.3706172725595128,
+      "exact_word_accuracy": 0.11665478736041815
+    },
+    "frequent_words": {
+      "tokens": 6927,
+      "edits": 6675,
+      "chars": 20501,
+      "CER": 0.32559387346958685,
+      "exact_word_accuracy": 0.324960300274289
+    },
+    "rare_words_1_3": {
+      "tokens": 3883,
+      "edits": 6479,
+      "chars": 17578,
+      "CER": 0.3685857321652065,
+      "exact_word_accuracy": 0.1359773371104816
+    },
+    "unseen_words": {
+      "tokens": 13538,
+      "edits": 28340,
+      "chars": 76052,
+      "CER": 0.37263977278704047,
+      "exact_word_accuracy": 0.09284975624169006
+    }
+  },
+  "word_alignment_coverage": {
+    "total_source_words": 28039,
+    "aligned_scored_words": 24348
+  },
+  "top_confusions": [
+    {
+      "reference": "ا",
+      "predicted": "",
+      "count": 5736
+    },
+    {
+      "reference": "",
+      "predicted": " ",
+      "count": 3401
+    },
+    {
+      "reference": "",
+      "predicted": "ا",
+      "count": 3111
+    },
+    {
+      "reference": "ي",
+      "predicted": "",
+      "count": 2467
+    },
+    {
+      "reference": "ة",
+      "predicted": "ا",
+      "count": 1718
+    },
+    {
+      "reference": "ة",
+      "predicted": "",
+      "count": 1453
+    },
+    {
+      "reference": "ه",
+      "predicted": "",
+      "count": 1453
+    },
+    {
+      "reference": "أ",
+      "predicted": "ا",
+      "count": 1295
+    },
+    {
+      "reference": "ش",
+      "predicted": "س",
+      "count": 1081
+    },
+    {
+      "reference": "و",
+      "predicted": "",
+      "count": 1020
+    },
+    {
+      "reference": "ق",
+      "predicted": "",
+      "count": 830
+    },
+    {
+      "reference": "ص",
+      "predicted": "س",
+      "count": 822
+    },
+    {
+      "reference": "ل",
+      "predicted": "",
+      "count": 711
+    },
+    {
+      "reference": "",
+      "predicted": "و",
+      "count": 682
+    },
+    {
+      "reference": "ط",
+      "predicted": "ت",
+      "count": 618
+    },
+    {
+      "reference": "",
+      "predicted": "س",
+      "count": 570
+    },
+    {
+      "reference": "ض",
+      "predicted": "د",
+      "count": 513
+    },
+    {
+      "reference": "إ",
+      "predicted": "",
+      "count": 486
+    },
+    {
+      "reference": "أ",
+      "predicted": "",
+      "count": 482
+    },
+    {
+      "reference": "خ",
+      "predicted": "ك",
+      "count": 414
+    },
+    {
+      "reference": "ق",
+      "predicted": "ا",
+      "count": 385
+    },
+    {
+      "reference": "",
+      "predicted": "ل",
+      "count": 351
+    },
+    {
+      "reference": "",
+      "predicted": "ي",
+      "count": 351
+    },
+    {
+      "reference": "ى",
+      "predicted": "",
+      "count": 342
+    },
+    {
+      "reference": "ى",
+      "predicted": "ا",
+      "count": 312
+    },
+    {
+      "reference": "ش",
+      "predicted": "ه",
+      "count": 280
+    },
+    {
+      "reference": "خ",
+      "predicted": "",
+      "count": 271
+    },
+    {
+      "reference": "ه",
+      "predicted": "ا",
+      "count": 251
+    },
+    {
+      "reference": "ا",
+      "predicted": "ل",
+      "count": 248
+    },
+    {
+      "reference": "ة",
+      "predicted": "ت",
+      "count": 246
+    },
+    {
+      "reference": "",
+      "predicted": "ت",
+      "count": 246
+    },
+    {
+      "reference": "غ",
+      "predicted": "ج",
+      "count": 244
+    },
+    {
+      "reference": "ه",
+      "predicted": "و",
+      "count": 243
+    },
+    {
+      "reference": "ث",
+      "predicted": "ت",
+      "count": 230
+    },
+    {
+      "reference": "ز",
+      "predicted": "",
+      "count": 230
+    },
+    {
+      "reference": " ",
+      "predicted": "",
+      "count": 227
+    },
+    {
+      "reference": "ء",
+      "predicted": "",
+      "count": 218
+    },
+    {
+      "reference": "ط",
+      "predicted": "",
+      "count": 207
+    },
+    {
+      "reference": "إ",
+      "predicted": "ا",
+      "count": 197
+    },
+    {
+      "reference": "ئ",
+      "predicted": "",
+      "count": 181
+    }
+  ],
+  "worst_examples": [
+    {
+      "ID": "478631",
+      "mode": "franco",
+      "edits": 926,
+      "ref_chars": 2872,
+      "row_cer": 0.3224,
+      "source": "Za3eem 7ezb el 3omala, Keir Starmer, haytalab en el talaba fe el madares yet3allemo aktar 3an tareekh britania el aswad, 3ashan ysa3edhom ywaslo le fahm kaamel llnedal men agl el msaawa.\nStarmer hayzoor met7af london ma3 wzeera el msaawa fe el zill, Marsha De Cordova, 3ashan ye7telfo be bedaya shahr",
+      "reference": "زعيم حزب العمال، كير ستارمر، هايطالب إن الطلبة في المدارس يتعلموا أكتر عن تاريخ بريطانيا الأسود، عشان يساعدهم يوصلوا لفهم كامل للنضال من أجل المساواة.\nستارمر هايزور متحف لندن مع وزيرة المساواة في الظل، مارشا دي كوردوفا، عشان يحتفلوا ببداية شهر تاريخ السود، وهينضموا للمطالبين بمنهج دراسي أكثر تنوع.\nق",
+      "prediction": "اعيم حزب ال عمال، ،ير ترمر، هيتالب ن ال تلب ف ال مدارس يتعالم اكتر عن تركه بريتنية ال سود، عسان يساعدم يوسل ل فم كمال لندال من جل ال مساوا.\nتارمر ايزور متحاف لندن مع وزيرا ال مساو ف ال ليل، مرسها ه دوردوا، عسهان يحتلفو ب بداية سر ترك ال سود، و نطم لل متالبن ب مناج درسي اكتر تاناوع.\nال نتارمر ف تسرحا"
+    },
+    {
+      "ID": "391354",
+      "mode": "franco",
+      "edits": 905,
+      "ref_chars": 2899,
+      "row_cer": 0.3122,
+      "source": "el-tajroba deh bet2adem doros 2eima 3shan tes3ed fe ta7'eez khitat el-ra2ees Obama el-tamo7a le mokaf7at el-taghyeer el-manakhy.\nTaqleel ehdar el-taqa 3an tareeq tahseen kefa2a el-manazel w el-sharekat fe Amreeka - w el-ajhza w el-ajhza el-elektroneya elly jawaha - howa amr darory 3shan n2allel 7aga",
+      "reference": "التجربة دي بتقدم دروس قيمة عشان تساعد في تحقيق خطة الرئيس أوباما الطموحة لمكافحة التغير المناخي.\nتقليل إهدار الطاقة عن طريق تحسين كفاءة المنازل والشركات في أمريكا - والأجهزة والأجهزة الإلكترونية اللي جواها - هو أمر ضروري عشان نقلل حاجة الدولة لبناء محطات طاقة جديدة ونقلل الانبعاثات الخطيرة من المحطا",
+      "prediction": "التاروبا د بتادم درس يم عسان تسعد ف تح كيتات الرقس شبم التموح ل مكافحات التجير المناكي.\nالال دار التا عن تري تسين كفقة المنزل و السهاركت ف همرك و الز و الاز اللكترنيا الي او ن و امر درري عسهن نقالال حجت الدولا ل بنا محتت تا جدد و نالل النبعت. الواتيرا من المحاتات الحدي.\nماحاتات التاا وا اكبر مسدر لي"
+    },
+    {
+      "ID": "60197",
+      "mode": "franco",
+      "edits": 894,
+      "ref_chars": 2938,
+      "row_cer": 0.3043,
+      "source": "\"2alb el3a2el yektseb elma3refa, we wazn el7akeem tb7'os 3an elma3refa.\"\n\"kol wa7ed 3ando 3a2l saleem 3ayez yt3allem.\"\nla7ez ezay elnaskha elmo3asra men elenglezeeya bt3'abt 3an elma3na el7arfy lelnaskha elkyaseya men elenglezeeya btar2a btfd'3 eltwazey elsh3'ry lelnaskha elkyaseya, laken btwasel el",
+      "reference": "\"قلب العاقل يكتسب المعرفة، وأذن الحكيم تبحث عن المعرفة.\"\n\"كل واحد عنده عقل سليم عايز يتعلم.\"\nلاحظ ازاي النسخة المعاصرة من الانجليزية بتبعد عن المعنى الحرفي للنسخة القياسية من الانجليزية بطريقة بتفقد التوازي الشعري للنسخة القياسية، لكن بتوصل المعنى بشكل واضح جداً لدرجة ان أي حد يعرف يقرا يقدر يفهمه ت",
+      "prediction": "الب العال يكتسب المعرف، وي ولن الحكم تبحس عن الماعرفا..\nكول واحد عاندو عال سالم عي يتعالم..\nلاح زاي الناسكا المعسرة من النجلزية بتعلبت عن المعنة الحرفي لالناسكها الكيسيا من النجلزية بتر بتفدلع التوالي السعلري للنسك الكياسيا، لكن بتوسال الماعنا بسكل ودح جدن لدرج ن اي حد يعرف ير يدر. يفمو تامامان.\nالج"
+    },
+    {
+      "ID": "351557",
+      "mode": "franco",
+      "edits": 889,
+      "ref_chars": 2961,
+      "row_cer": 0.3002,
+      "source": "Fe msl elyoum da mn sana 1944, el2et2at elamrekeya ashtrkt fe tadreebat 3la ghzo Normandy fe youm elnasr. Kan tadreeb Tiger da 3ibara 3n mo7akaha lkol 7aga hat7sal fe enzal Utah Beach. L2sf, eltadreeb entaha bkartha wmasaya.\nTadreeb Tiger kan zy elbrofa elnehaya le youm elnasr!\nKol 7aga kant elmafro",
+      "reference": "في مثل هذا اليوم من سنة 1944، اشتركت القوات الأمريكية في تدريبات على غزو نورماندي في يوم النصر. كان تمرين تايجر ده عبارة عن محاكاة لكل حاجة هتحصل في إنزال يوتا بيتش. للأسف، التمرين انتهى بكارثة ومأساة.\nتدريب تايجر كان زي البروفة النهائية ليوم النصر!\nكل حاجة كانت المفروض تبقى حقيقية قد الإمكان.\nتم اس",
+      "prediction": "اي مسل اليوم دا من سنة كي، لتت المركي ستركت ف تدربت علا جز ارمندي ف يوم الناسر. ن تدرب يجر د عيبرا عن محك لكل حج هاتحسال في نلل ات با. لقسف، التدرب نت بكرتا ومسيا.\nادرب ويجر كان ي البروفة لنييا لي يوم النسري.\nول حاجا كانت المفرود تبة حية د الامكن.\nام استودام سات نجلزي مسبح لاداف الساسي ف رنس، و استد"
+    },
+    {
+      "ID": "401543",
+      "mode": "franco",
+      "edits": 823,
+      "ref_chars": 2832,
+      "row_cer": 0.2906,
+      "source": "Esmy Sala, sett beet masreya mn Eskndreya, w3andy 46 sana.\nAna mesh mot3lma, w2a3da fe el beet ma3 gawzy w5amsa 3yal, ya3ny beetna feeh sab3a afrad.\nAna mn el taba2a elly taht, ya3ny mostwana el mady waty, bs ana radya b7yaty, wb7md rbna 3la kol 7aga.\nSe7ty mesh kwayesa, bs 7asa eny mst2wla 3la 7yat",
+      "reference": "اسمي سلى، ست بيت مصرية من إسكندرية، وعندي 46 سنة.\nأنا مش متعلمة، وقاعدة في البيت مع جوزي وخمسة عيال، يعني بيتنا فيه سبعة أفراد.\nأنا من الطبقة اللي تحت، يعني مستوانا المادي واطي، بس أنا راضية بحياتي، وبحمد ربنا على كل حاجة.\nصحتي مش كويسة، بس حاسة إني مسيطرة على حياتي بشكل معقول.\nأهم حاجة في حياتي هي ",
+      "prediction": "سمي سالا، ست بت ماسرية من بسكندريا، وعاندي و سن.\nانا مسه موتعلما، واعدا في ال بت مع جاولي ومس عيل، يعني بتنا فه سبع افرد.\nنا من ال تبا الي تت، يعني مستونا ال مدي وتي، بس نا رديا بحياتي، وبحمد ربن عل كل حج.\nمحتي مس كوايسا، بس حس يني مستولا علا حياتي بسكل معقول.\nام حاجا في حياتي يا ال عيل و ال سج، بس "
+    },
+    {
+      "ID": "231542",
+      "mode": "franco",
+      "edits": 784,
+      "ref_chars": 2280,
+      "row_cer": 0.3439,
+      "source": "El awna di, el mogtama3 el hendi byetna2ash fe 2a3tedaa 3ala el atfal be 7amas. El 2a3tedaa da mawgood mn fatra, bs etsa3 na6a2oh ba3d 7adset Delhi. Ehna fahemeen en fe mosha'kel mogtama3eya a3'mak m7tagah tet7'al wel 2a3tedaa 3ala el atfal wa7da menhom.\nRichard Mackenzie w Katherine Sheltow byetna2",
+      "reference": "الآونة دي، المجتمع الهندي بيتناقش في قضية الاعتداء على الأطفال بحماس. القضية موجودة من فترة، بس اتسع نطاقها بعد حادثة دلهي. إحنا فاهمين إن في مشاكل مجتمعية أعمق محتاجة تتحل والاعتداء على الأطفال واحدة منها.\nريتشارد ماكينزي وكاثرين شيلتو بيتناقشوا في الموضوع الحساس ده. بيشيروا للثمانينات لما بدأت حرك",
+      "prediction": "ال اونا دي، ال مجتماع ال ندي بيتناسه في قعتد عل ال اتفال ب حماس. ال اعتدا دا موجود من فتر، بس تساع نق بعد حدست الي. نا فامن ن ف مسكل مجتمعيا اعلمك محتج تتحلال وال قعتدا عل ال اتفل وحدا منم.\nلياارد ماكنزي و راتريني لتو بيتنقسو فل مودوع ال حاساس د. بيسيرو لسمننات لما بادت حركت تيد حودلن ال اتفال ف مري"
+    },
+    {
+      "ID": "73028",
+      "mode": "franco",
+      "edits": 773,
+      "ref_chars": 2621,
+      "row_cer": 0.2949,
+      "source": "yaah, elnaharda yom mohim awe fe 3alam eliqtisad, khososan fe soo2 elzahab!\nta5ayale ba2a, sa3r elzahab nazel fe elsa3udia elnaharda, el-ethneen 10 yanayer 2022, wedah khabar mohim gedan belnesbali w le nas ketir fe baladna.\nana sett beit zay ma ento 3arfeen, w b7eb awe ataba3 akhbar eliqtisad, khos",
+      "reference": "ياااه، النهاردة يوم مهم أوي في عالم الاقتصاد، خصوصياً في سوق الذهب!\nتخيلي بقى، سعر الذهب نزل في السعودية النهاردة، الإثنين 10 يناير 2022، وده خبر مهم جداً بالنسبالي ولناس كتير في بلدنا.\nأنا ست بيت زي ما انتوا عارفين، وبحب أوي أتابع أخبار الاقتصاد، خصوصاً الأسعار بتاعة الحاجات المهمة زي الذهب.\nالنهار",
+      "prediction": "يا، النااردا يم ميم وي في علم اليتيسد، كسسن ف سوق البي.\nتاوايالي باقا، ساعر الزاب نزل في الساعوديا النرد، التنن ،و يناير قسق، ود كبر مهيم جدن بلنسبلي و لي ناس كتير ف بالدن.\nانا ست بيت ي ما نتو عرفين، و بحب او اتبع كبر اليتيساد، كوسوسن السعر بتعت الحجات الميم ي الااب.\nالنااردا ساعر جرم الزب عير قي نا"
+    },
+    {
+      "ID": "35395",
+      "mode": "mixed",
+      "edits": 765,
+      "ref_chars": 2515,
+      "row_cer": 0.3042,
+      "source": "men kol el amaken el mohema elly momken el wa7ed yzoorha fe el meksik, madina mexico city momken tekoon aktar makan moshawwik lel ehtemam men ben kol el amaken de.\nel madina de mabnia 3ala b7eera taht el ard, w etbanet 3ala maw23 markaz thaqafi azteky 2adeem, w da bey5allyha malyana 2ahmeeya tarikhe",
+      "reference": "من كل الأماكن المهمة اللي ممكن الواحد يزورها في المكسيك، مدينة مكسيكو سيتي يمكن تكون أكتر مكان مثير للاهتمام من بين كل الأماكن دي.\nالمدينة دي مبنية على بحيرة تحت الأرض، واتبنت على موقع مركز ثقافي أزتكي قديم، وده بيخليها مليانة أهمية تاريخية.\nالاسم الأصلي للمدينة كان تينوتشيتيتلان، وده كان ممكن يكون ",
+      "prediction": "من كول ال اماكن ال مم لي ممكين ال وحد يبور ف ال مكسيك، مدينا مياو ايتي ممكن تكون اكتر مكن مساويك لال اتمم من بن كل ال اماكن د.\nال مادينا دي مبنيا عالا بحيرة تت ال ارد، و تبنت عل موع مركز تاافي ازتكي دم، و دا بي الي ملينا اميا تاريكي.\nال اسم ال اسلي لل مدينا كن تنوكتيتلان، و د كن ممكن يكون اكبر و اجم"
+    },
+    {
+      "ID": "231666",
+      "mode": "franco",
+      "edits": 736,
+      "ref_chars": 2480,
+      "row_cer": 0.2968,
+      "source": "3elm el3esab elta3leemy w tatwor elmakh fe mar7let eltofola elmobakra\nkteer mn fosol eltofola elmobakra el7adisa betkoon markazia.\nelatfal beyet3allmo elktaba fe qesm elktaba, welqera2a fe markaz elqera2a, welrasm fe markaz elfunoon.\nelatfal bettwor mharat-hom el-ejtema3eya wel-3ab el-ta5yely fe mar",
+      "reference": "علم الأعصاب التعليمي وتطور المخ في مرحلة الطفولة المبكرة\nكتير من فصول الطفولة المبكرة الحديثة بتكون مركزية.\nالأطفال بيتعلموا الكتابة في قسم الكتابة، والقراءة في مركز القراءة، والرسم في مركز الفنون.\nالأطفال بتطور مهاراتهم الاجتماعية واللعب التخيلي في مركز اللعب الدرامي، وبتطور مهاراتهم الحركية الدقيق",
+      "prediction": "عالم العساب التاعلمي و تتور المكه في مرحلت التفل الموباكر.\nكتير من فوسول التفولا المبكرة الحديسا بتكون مركلي.\nالاتفال بيتعالم الكتب في سم الكتب، ولر ف مركز الرق، والرسم ف مرك الفونون.\nالاتفال بتور مراتلهم لتمعيا ولعب التيلي ف مركاز العب الدرمي، وبتور مهراتلهم الحركتي الداكلا ولتفكر المنتيي ف مركاز ا"
+    },
+    {
+      "ID": "86407",
+      "mode": "franco",
+      "edits": 714,
+      "ref_chars": 2687,
+      "row_cer": 0.2657,
+      "source": "Mmeezat 5warzmeyat elta3lem elally fe sana 2022\nelta3lem elally howa derasa barameg elcomputer elly bet2dar tet3alem men 3'eer ma tekon mbramga beshra7.\n2ahna delwa2ty fe 3asr elalat elly bet2dar tet3alem men elbeyanaty, w tet5ad kararate bmo2stawa me3en men elest2lalyya, w bt7asan ma3a el5ebra.\n5wa",
+      "reference": "مميزات خوارزميات التعلم الآلي في سنة 2022\nالتعلم الآلي هو دراسة برامج الكمبيوتر اللي بتقدر تتعلم من غير ما تكون مبرمجة بشكل صريح.\nاحنا دلوقتي في عصر الآلات اللي بتقدر تتعلم من البيانات، وتاخد قرارات بمستوى معين من الاستقلالية، وتتحسن مع الخبرة.\nخوارزميات التعلم الآلي بتسمح للشركات باستغلال فرص غير م",
+      "prediction": "ماي ات وارزميات التاعلم للي في سنا قسق.\nالتاعلم الالي وا درس برمج المبوتر الي بتدر تتعالم من علر م تكون مبرمج بسراح.\nانا دلواتي في عسر اللت لي بتادر تتعلم من البيناتي، و تتاد كررت بموستو معن من الستللي، و بتحسن مع البرا.\nوارزميات التاعلم الالي بتسمح لسركت بقستجلل فرسة جير مسبوكة ف الك السنعي، و بتجب"
+    },
+    {
+      "ID": "529431",
+      "mode": "franco",
+      "edits": 711,
+      "ref_chars": 2037,
+      "row_cer": 0.349,
+      "source": "Ezzay et3allem el tawareekh?\nAna bakra7'hom - w kamen mesh ba3raf a7fazhom.\nHettefage2 law 3areft en mo3'zem el tawareekh elly fe kotobak 3'alat.\nEnnek te2dar tosf 7agat fe el tareekh:\nMesh lazma te3raf el tareekh le kol 7a2e2a. El gomel ly zay \"ba3deen\" w \"ba3d shwaya\" 3adaan betkoon kefaya, w akta",
+      "reference": "ازاي اتعلم التواريخ؟\nانا بكرههم - و كمان مش بعرف احفظهم.\nهتتفاجئ لو عرفت ان معظم التواريخ اللي في كتبك غلط.\nانك تقدر توصف حاجات في التاريخ:\nمش لازم تعرف التاريخ لكل حقيقة. الجمل اللي زي \"بعدين\" و \"بعد شوية\" عادةً بتكون كفاية، و اكتر حاجة هتحتاجها عادةً هي \"في سنة 1938...\" في القصص دي، مفيش داعي تحفظ",
+      "prediction": "اي اي اتعالم ال تاوارك.\nانا باكراحلوم و كامن مس بعراف احفالم.\nاتفاجق لاو عرفت ن معزم ال تواركه الي ف كتبك علالات.\nاناك تادار توسف حاجات في ال تريك.\nماسه لالما تعراف ال تاركه ل كول حا. ال جومال لي زي بعدين و بعد سويا عدن بتكن كفي، و اكتر حجا حتتجها عدن هيا في سنة .نعد.ة في ال قحلبار د، مفسه دعي تحفز "
+    },
+    {
+      "ID": "191184",
+      "mode": "mixed",
+      "edits": 706,
+      "ref_chars": 2503,
+      "row_cer": 0.2821,
+      "source": "Ya nhar abyad! Ana Hany, ragel Masry aseel men reyf Masr elgameela, 3ayesh fe mnte2a reyfeya fe markaz A'ja bmo7afza eldaqahleya. Ba2aly fatra mtaba3 mawdoo3 el2e3lamya Quswaa el5allaly elly etkaremet men eldoctor Sultan elqasemy 7akem elshar2a. Ah walla, mawdoo3 yestahel elkalem 3ano.\nQuswaa de ba2",
+      "reference": "يا نهار أبيض! أنا هاني، راجل مصري أصيل من ريف مصر الجميلة، عايش في منطقة ريفية في مركز أجا بمحافظة الدقهلية. بقى لي فترة متابع موضوع الإعلامية قصواء الخلالي اللي اتكرمت من الدكتور سلطان القاسمي حاكم الشارقة. آه والله، موضوع يستاهل الكلام عنه.\nقصواء دي بقى عملت تغطية لمعرض الشارقة الدولي للكتاب، وده ",
+      "prediction": "يا نار ابيادي. انا اني، راجل مسري اسل من ريف مسر الجمل، عيس ف منتقا ريفيا ف مرك  بموحاف ا الدالي. بالي فاترا متباع مودع لعلمي لسو الللي الي اتكرمت من الدواتر ولتن السمي حكم السر. اه والا، ماودوع يستاهل لكلم عن.\nوسوا دي با عملت تجتية لي معرد السرقة الدولي لكتب، ودا كن من حلال برنم التهاافي ا المسل مع"
+    },
+    {
+      "ID": "318412",
+      "mode": "franco",
+      "edits": 706,
+      "ref_chars": 2097,
+      "row_cer": 0.3367,
+      "source": "Ma3a t2adem el 3omr, beyb2a teby3i en 2adraatna el ma3refeya te2al, w beyb2a el 7efaz 3al sa7a el ma3refeya mohim aktr.\nEl sa7a el ma3refeya di betsher lemada 2adretna 3al mo3alaga el ma3lomat w tethkerha w estekhdamha.\nLe7san el 7az, fe estrategeyat ketir med3oma bel 3elm momken tes3edna ne7afez 3a",
+      "reference": "مع تقدم العمر، بيبقى طبيعي إن قدراتنا المعرفية تقل، وبيبقى الحفاظ على الصحة المعرفية مهم أكتر.\nالصحة المعرفية دي بتشير لمدى قدرتنا على معالجة المعلومات وتذكرها واستخدامها.\nلحسن الحظ، في استراتيجيات كتير مدعومة بالعلم ممكن تساعدنا نحافظ على صحتنا المعرفية ونحسن وظائف المخ بتاعتنا.\nأول وأهم استراتيجية",
+      "prediction": "ماعا تادم ال عمر، بيب تبيعي ين ادراتنا ال معرفية تال، و بيبقا ال حف عل سح ال معرفيا ميم كتر.\nال ساحا ال ماعرفيا دي بتسر لمدا ادرتنا عل معلجة ال ماعلومت و تتكرا و ستكدم.\nلحسان ال حاز، في ستراتجيت كتير مدعما بال علم ممكن تسعدنا نحافز عال سحتنا ال معرفيا و نحسن وليف ال مك بتاعتن.\nاوال و اام استراتجية ه"
+    },
+    {
+      "ID": "279240",
+      "mode": "franco",
+      "edits": 693,
+      "ref_chars": 2568,
+      "row_cer": 0.2699,
+      "source": "elmagaseb elmqarana mn elrby3 elawl le3am 2016 ela elrby3 elawl le3am 2017 7waly 2.8 gza2 fe elmlywn.\nrbma sa3dt zahra elnenyena elda3efa fe alm7eet alpasefy fe awakr 3am 2016 3la tbreed as67 elm7eet wteqleel nseb thani 2oksid elkrbwn qeelaan.\nzyada bmqdar 2.8 gza2 fe elmlywn fe 3am 2017, law 7slt, ",
+      "reference": "المكاسب المقارنة من الربع الأول لعام 2016 إلى الربع الأول لعام 2017 حوالي 2.8 جزء في المليون.\nربما ساعدت ظاهرة النينيا الضعيفة في المحيط الهادئ في أواخر عام 2016 على تبريد أسطح المحيطات وتقليل نسبة ثاني أكسيد الكربون قليلاً.\nزيادة بمقدار 2.8 جزء في المليون في عام 2017، إذا حدثت، ستكون رابع أعلى معدل",
+      "prediction": "الماجاسب المرنا من الربيع لول لعم ط ال الربيع الول لعام قوزح حوالي ق.ر جز ف المليون.\nربما ساعدت زارا الننينا لدعيفة في المحت البسفي ف اوكر عام قورط علا تبرد اسح المحت وتالال نسب تني كسيد الكربون الن.\nزيادا بمدار ا. جزا في لمليون في عم اسعح، لو حسلت، حتكون ربع اعلا معدل زيد سنوي ف السال وحتكون اعل بك"
+    },
+    {
+      "ID": "137521",
+      "mode": "franco",
+      "edits": 688,
+      "ref_chars": 2272,
+      "row_cer": 0.3028,
+      "source": "da osbo3 el-taw3eya bel-ta7rosh wel-e3tedaa el-jensi.\ntayeb, has2alak so2al, leeh enta shaayef enno mafeesh da3y l-osbo3 dah?\nel-eghtesab bey7sal. el-eghtesab mesh naader. el-eghtesab bey7sal lw7da men kol 5 setat fe englterra we weylz.\nfe englterra we weylz bs, 85,000 set bet3'arabo l-eghtesab kol ",
+      "reference": "دي أسبوع التوعية بالتحرش والاعتداء الجنسي.\nطيب، هسألك سؤال، ليه انت شايف إنه مفيش داعي للأسبوع ده؟\nالاغتصاب بيحصل. الاغتصاب مش نادر. الاغتصاب بيحصل لواحدة من كل 5 ستات في انجلترا وويلز.\nفي انجلترا وويلز بس، 85,000 ست بيتعرضوا للاغتصاب كل سنة، يعني 233 واحدة في اليوم، و10 في الساعة.\nيعني تقريبا واحدة",
+      "prediction": "دا وسبوع التاوعيا بالتحرسه ولعتدا النسي.\nتايب، اسقالاك سقال، ل ينت سيف ينو مفس دعي لوسبوع د.\nالاجتساب بيحسال. الجتسب مسه نادر. الجتسب بيحسال لوحد من كول  ستت ف نجلترا و ويل.\nفي انجلترا و ويلز بس، ، ست بتعلربو لجتسب كول سنا، يعني قع وحدا في اليم، و س في السع.\nياعني تاربان واحدا كل ط دي.\nلاو انتا ماسد"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "scope": "fixed validation sample",
+  "seed": 42,
+  "validation": {
+    "rows": 1024,
+    "char_edits": 163973,
+    "ref_chars": 1972608,
+    "word_edits": 54031,
+    "ref_words": 337322,
+    "exact_matches": 3,
+    "CER": 0.0831249797222763,
+    "WER": 0.16017633003480355,
+    "exact_match": 0.0029296875
+  },
+  "decoding_trials": [
+    {
+      "beam_size": 1,
+      "length_penalty": 0.6,
+      "phonetic_rerank_weight": 0.0,
+      "val_cer": 0.08367247826228019,
+      "val_wer": 0.16108940418946882,
+      "seconds": 68.69
+    },
+    {
+      "beam_size": 2,
+      "length_penalty": 0.6,
+      "phonetic_rerank_weight": 0.0,
+      "val_cer": 0.08317922263318409,
+      "val_wer": 0.16032752088508903,
+      "seconds": 156.77
+    },
+    {
+      "beam_size": 3,
+      "length_penalty": 0.6,
+      "phonetic_rerank_weight": 0.0,
+      "val_cer": 0.0831249797222763,
+      "val_wer": 0.16017633003480355,
+      "seconds": 231.46
+    },
+    {
+      "beam_size": 3,
+      "length_penalty": 0.8,
+      "phonetic_rerank_weight": 0.0,
+      "val_cer": 0.08314981993381351,
+      "val_wer": 0.16017633003480355,
+      "seconds": 231.17
+    },
+    {
+      "beam_size": 3,
+      "length_penalty": 0.6,
+      "phonetic_rerank_weight": 0.1,
+      "val_cer": 0.08313461164103562,
+      "val_wer": 0.16021783340547013,
+      "seconds": 449.21
+    },
+    {
+      "beam_size": 3,
+      "length_penalty": 0.6,
+      "phonetic_rerank_weight": 0.2,
+      "val_cer": 0.083136639413406,
+      "val_wer": 0.16021486887899397,
+      "seconds": 450.62
+    },
+    {
+      "strategy": "ctc_greedy",
+      "beam_size": 1,
+      "length_penalty": 0.0,
+      "phonetic_rerank_weight": 0.0,
+      "val_cer": 0.0954436968723639,
+      "val_wer": 0.2186249340392859,
+      "seconds": 6.13
+    }
+  ],
+  "decoder": {
+    "beam_size": 2,
+    "length_penalty": 0.6,
+    "phonetic_rerank_weight": 0.0
+  }
+}

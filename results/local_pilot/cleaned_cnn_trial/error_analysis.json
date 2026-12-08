@@ -1,0 +1,537 @@
+{
+  "overall": {
+    "rows": 114,
+    "char_edits": 18824,
+    "ref_chars": 155610,
+    "word_edits": 12299,
+    "ref_words": 26759,
+    "exact_matches": 0,
+    "CER": 0.12096908939014202,
+    "WER": 0.4596210620725737,
+    "exact_match": 0.0,
+    "insertions": 3844,
+    "deletions": 6463,
+    "substitutions": 8517,
+    "insertion_rate": 0.02470278259751944,
+    "deletion_rate": 0.041533320480688904,
+    "substitution_rate": 0.05473298631193368
+  },
+  "edit_categories": {
+    "vowel_letter_edits": 9180,
+    "hamza_edits": 1714,
+    "heh_teh_marbuta_edits": 1974,
+    "whitespace_edits": 593,
+    "digit_script_edits": 145,
+    "punctuation_edits": 93
+  },
+  "slices": {
+    "contains_digraphs": {
+      "rows": 114,
+      "char_edits": 18824,
+      "ref_chars": 155610,
+      "word_edits": 12299,
+      "ref_words": 26759,
+      "exact_matches": 0,
+      "CER": 0.12096908939014202,
+      "WER": 0.4596210620725737,
+      "exact_match": 0.0
+    },
+    "contains_franco_digits": {
+      "rows": 113,
+      "char_edits": 18805,
+      "ref_chars": 155468,
+      "word_edits": 12285,
+      "ref_words": 26736,
+      "exact_matches": 0,
+      "CER": 0.1209573674325263,
+      "WER": 0.4594928186714542,
+      "exact_match": 0.0
+    },
+    "length_long": {
+      "rows": 109,
+      "char_edits": 18746,
+      "ref_chars": 155127,
+      "word_edits": 12253,
+      "ref_words": 26676,
+      "exact_matches": 0,
+      "CER": 0.12084292225080095,
+      "WER": 0.45932673564252513,
+      "exact_match": 0.0
+    },
+    "length_medium": {
+      "rows": 4,
+      "char_edits": 75,
+      "ref_chars": 462,
+      "word_edits": 44,
+      "ref_words": 79,
+      "exact_matches": 0,
+      "CER": 0.16233766233766234,
+      "WER": 0.5569620253164557,
+      "exact_match": 0.0
+    },
+    "length_short": {
+      "rows": 1,
+      "char_edits": 3,
+      "ref_chars": 21,
+      "word_edits": 2,
+      "ref_words": 4,
+      "exact_matches": 0,
+      "CER": 0.14285714285714285,
+      "WER": 0.5,
+      "exact_match": 0.0
+    },
+    "mode_franco": {
+      "rows": 100,
+      "char_edits": 16336,
+      "ref_chars": 132996,
+      "word_edits": 10623,
+      "ref_words": 22813,
+      "exact_matches": 0,
+      "CER": 0.12283076182742338,
+      "WER": 0.46565554727567615,
+      "exact_match": 0.0
+    },
+    "mode_mixed": {
+      "rows": 14,
+      "char_edits": 2488,
+      "ref_chars": 22614,
+      "word_edits": 1676,
+      "ref_words": 3946,
+      "exact_matches": 0,
+      "CER": 0.11002034138144512,
+      "WER": 0.4247339077546883,
+      "exact_match": 0.0
+    },
+    "ref_quality_gold": {
+      "rows": 112,
+      "char_edits": 18743,
+      "ref_chars": 155264,
+      "word_edits": 12257,
+      "ref_words": 26706,
+      "exact_matches": 0,
+      "CER": 0.12071697238252267,
+      "WER": 0.45896053321351005,
+      "exact_match": 0.0
+    },
+    "ref_quality_silver": {
+      "rows": 2,
+      "char_edits": 81,
+      "ref_chars": 346,
+      "word_edits": 42,
+      "ref_words": 53,
+      "exact_matches": 0,
+      "CER": 0.23410404624277456,
+      "WER": 0.7924528301886793,
+      "exact_match": 0.0
+    }
+  },
+  "word_slices": {
+    "ambiguous_phonetic_words": {
+      "tokens": 23734,
+      "edits": 16332,
+      "chars": 113429,
+      "CER": 0.14398434262842835,
+      "exact_word_accuracy": 0.5562484199882026
+    },
+    "digraph_words": {
+      "tokens": 3254,
+      "edits": 2901,
+      "chars": 17132,
+      "CER": 0.16933224375437778,
+      "exact_word_accuracy": 0.46619545175169025
+    },
+    "english_loanwords": {
+      "tokens": 21,
+      "edits": 31,
+      "chars": 106,
+      "CER": 0.29245283018867924,
+      "exact_word_accuracy": 0.09523809523809523
+    },
+    "franco_digit_words": {
+      "tokens": 8504,
+      "edits": 6894,
+      "chars": 43862,
+      "CER": 0.15717477543203684,
+      "exact_word_accuracy": 0.498236124176858
+    },
+    "frequent_words": {
+      "tokens": 14569,
+      "edits": 5594,
+      "chars": 57188,
+      "CER": 0.09781772399804155,
+      "exact_word_accuracy": 0.7190610199739172
+    },
+    "rare_words_1_3": {
+      "tokens": 3507,
+      "edits": 3051,
+      "chars": 19312,
+      "CER": 0.15798467274233638,
+      "exact_word_accuracy": 0.4234388366124893
+    },
+    "unseen_words": {
+      "tokens": 6428,
+      "edits": 7801,
+      "chars": 39021,
+      "CER": 0.19991799287563108,
+      "exact_word_accuracy": 0.2994710640945862
+    }
+  },
+  "word_alignment_coverage": {
+    "total_source_words": 28039,
+    "aligned_scored_words": 24504
+  },
+  "top_confusions": [
+    {
+      "reference": "ا",
+      "predicted": "",
+      "count": 2350
+    },
+    {
+      "reference": "",
+      "predicted": "ا",
+      "count": 1881
+    },
+    {
+      "reference": "ي",
+      "predicted": "",
+      "count": 935
+    },
+    {
+      "reference": "ص",
+      "predicted": "س",
+      "count": 650
+    },
+    {
+      "reference": "ط",
+      "predicted": "ت",
+      "count": 645
+    },
+    {
+      "reference": "ض",
+      "predicted": "د",
+      "count": 487
+    },
+    {
+      "reference": "",
+      "predicted": "ي",
+      "count": 422
+    },
+    {
+      "reference": " ",
+      "predicted": "",
+      "count": 408
+    },
+    {
+      "reference": "و",
+      "predicted": "",
+      "count": 330
+    },
+    {
+      "reference": "ا",
+      "predicted": "ة",
+      "count": 320
+    },
+    {
+      "reference": "ل",
+      "predicted": "",
+      "count": 277
+    },
+    {
+      "reference": "",
+      "predicted": "و",
+      "count": 269
+    },
+    {
+      "reference": "ظ",
+      "predicted": "ز",
+      "count": 180
+    },
+    {
+      "reference": "أ",
+      "predicted": "ق",
+      "count": 178
+    },
+    {
+      "reference": "ة",
+      "predicted": "ا",
+      "count": 162
+    },
+    {
+      "reference": "ق",
+      "predicted": "ك",
+      "count": 159
+    },
+    {
+      "reference": "ا",
+      "predicted": "إ",
+      "count": 158
+    },
+    {
+      "reference": "ه",
+      "predicted": "",
+      "count": 156
+    },
+    {
+      "reference": "م",
+      "predicted": "",
+      "count": 148
+    },
+    {
+      "reference": "ب",
+      "predicted": "",
+      "count": 142
+    },
+    {
+      "reference": "",
+      "predicted": "ل",
+      "count": 141
+    },
+    {
+      "reference": "ت",
+      "predicted": "",
+      "count": 138
+    },
+    {
+      "reference": "ة",
+      "predicted": "ت",
+      "count": 137
+    },
+    {
+      "reference": "س",
+      "predicted": "ص",
+      "count": 136
+    },
+    {
+      "reference": "",
+      "predicted": "ت",
+      "count": 136
+    },
+    {
+      "reference": "ة",
+      "predicted": "",
+      "count": 132
+    },
+    {
+      "reference": "ح",
+      "predicted": "ه",
+      "count": 131
+    },
+    {
+      "reference": "ً",
+      "predicted": "ن",
+      "count": 127
+    },
+    {
+      "reference": "ى",
+      "predicted": "ة",
+      "count": 125
+    },
+    {
+      "reference": "ا",
+      "predicted": "أ",
+      "count": 117
+    },
+    {
+      "reference": "ر",
+      "predicted": "",
+      "count": 117
+    },
+    {
+      "reference": "إ",
+      "predicted": "ا",
+      "count": 110
+    },
+    {
+      "reference": "ن",
+      "predicted": "",
+      "count": 109
+    },
+    {
+      "reference": "ط",
+      "predicted": "",
+      "count": 106
+    },
+    {
+      "reference": "",
+      "predicted": " ",
+      "count": 96
+    },
+    {
+      "reference": "",
+      "predicted": "ق",
+      "count": 94
+    },
+    {
+      "reference": "ذ",
+      "predicted": "ز",
+      "count": 94
+    },
+    {
+      "reference": "ع",
+      "predicted": "",
+      "count": 88
+    },
+    {
+      "reference": "",
+      "predicted": "ة",
+      "count": 84
+    },
+    {
+      "reference": "",
+      "predicted": "س",
+      "count": 81
+    }
+  ],
+  "worst_examples": [
+    {
+      "ID": "351557",
+      "mode": "franco",
+      "edits": 432,
+      "ref_chars": 2961,
+      "row_cer": 0.1459,
+      "source": "Fe msl elyoum da mn sana 1944, el2et2at elamrekeya ashtrkt fe tadreebat 3la ghzo Normandy fe youm elnasr. Kan tadreeb Tiger da 3ibara 3n mo7akaha lkol 7aga hat7sal fe enzal Utah Beach. L2sf, eltadreeb entaha bkartha wmasaya.\nTadreeb Tiger kan zy elbrofa elnehaya le youm elnasr!\nKol 7aga kant elmafro",
+      "reference": "في مثل هذا اليوم من سنة 1944، اشتركت القوات الأمريكية في تدريبات على غزو نورماندي في يوم النصر. كان تمرين تايجر ده عبارة عن محاكاة لكل حاجة هتحصل في إنزال يوتا بيتش. للأسف، التمرين انتهى بكارثة ومأساة.\nتدريب تايجر كان زي البروفة النهائية ليوم النصر!\nكل حاجة كانت المفروض تبقى حقيقية قد الإمكان.\nتم اس",
+      "prediction": "في مسل اليوم ده من سنة 194، الاتقات الأمريكية أشتركت في تدريبات على غزو نورماندي في يوم النصر. كان تدريب تيجير ده عيبارة عن محاكها لكل حاجة هتحصل في إنظال لته بيش. لأسف، التدريب إنتها بكارثا ومساية.\nتدريب تيجير كان زي البروفة النهاية ليوم النصر!\nكل حاجة كانت المفروض تبقى حائيئية قد الإمكان.\nتم استخد"
+    },
+    {
+      "ID": "391354",
+      "mode": "franco",
+      "edits": 409,
+      "ref_chars": 2899,
+      "row_cer": 0.1411,
+      "source": "el-tajroba deh bet2adem doros 2eima 3shan tes3ed fe ta7'eez khitat el-ra2ees Obama el-tamo7a le mokaf7at el-taghyeer el-manakhy.\nTaqleel ehdar el-taqa 3an tareeq tahseen kefa2a el-manazel w el-sharekat fe Amreeka - w el-ajhza w el-ajhza el-elektroneya elly jawaha - howa amr darory 3shan n2allel 7aga",
+      "reference": "التجربة دي بتقدم دروس قيمة عشان تساعد في تحقيق خطة الرئيس أوباما الطموحة لمكافحة التغير المناخي.\nتقليل إهدار الطاقة عن طريق تحسين كفاءة المنازل والشركات في أمريكا - والأجهزة والأجهزة الإلكترونية اللي جواها - هو أمر ضروري عشان نقلل حاجة الدولة لبناء محطات طاقة جديدة ونقلل الانبعاثات الخطيرة من المحطا",
+      "prediction": "التجروبة ديه بتقدم دروس قيمة عشان تسعد في تحيز ختات الرئيس وبمة التموحة لمكفحات التغيير المنخي.\nتقليل إهدار التقة عن تريق تحسين كفاقة المناظل والشاركات في أمريكة - والأجزة والأجزة الالكترونية الليجواها - هو أمر دري عشان نقللحاجات الدولة لبناة محاتات تقة جديدة ونقللالإنبعات الختيرة من المحاتات الحدية"
+    },
+    {
+      "ID": "60197",
+      "mode": "franco",
+      "edits": 400,
+      "ref_chars": 2938,
+      "row_cer": 0.1361,
+      "source": "\"2alb el3a2el yektseb elma3refa, we wazn el7akeem tb7'os 3an elma3refa.\"\n\"kol wa7ed 3ando 3a2l saleem 3ayez yt3allem.\"\nla7ez ezay elnaskha elmo3asra men elenglezeeya bt3'abt 3an elma3na el7arfy lelnaskha elkyaseya men elenglezeeya btar2a btfd'3 eltwazey elsh3'ry lelnaskha elkyaseya, laken btwasel el",
+      "reference": "\"قلب العاقل يكتسب المعرفة، وأذن الحكيم تبحث عن المعرفة.\"\n\"كل واحد عنده عقل سليم عايز يتعلم.\"\nلاحظ ازاي النسخة المعاصرة من الانجليزية بتبعد عن المعنى الحرفي للنسخة القياسية من الانجليزية بطريقة بتفقد التوازي الشعري للنسخة القياسية، لكن بتوصل المعنى بشكل واضح جداً لدرجة ان أي حد يعرف يقرا يقدر يفهمه ت",
+      "prediction": "\"قلب العاقل يكتسب المعرفة، ووزن الحكيم تبحوس عن المعرفة.\"\n\"كل واحد عنده عقل سليم عايز يتعلم.\"\nلحز إزاي الناسخة المعصرة من الإنجلزية بتعبت عن المعنة الحرفي للناسخة الكياسية من الإنجلزية بترقة بتفدع التوازي الشغري للناسخة الكياسية، لكن بتواسل المعنا بشكل وادح جداً لدراجة إن أي حد يعرف يقرة يقدار يفهمه"
+    },
+    {
+      "ID": "511498",
+      "mode": "franco",
+      "edits": 389,
+      "ref_chars": 2133,
+      "row_cer": 0.1824,
+      "source": "etalya meshhora btha2aftaha el ghanya bel fonoun w atharha el tare5eya el 3azema zy borg beza w el koloseom fe roma.\nmden etalya any2a gedan w betesta2bel sy7a motanawe3een kol sana.\nvenesia w milano w roma w florensa mn ashher el wjhat el sy7eya.\nmatb5ha meshhoor 3alameya w malyan nkahat w atba2 ma",
+      "reference": "إيطاليا مشهورة بثقافتها الغنية بالفنون و آثارها التاريخية العظيمة زي برج بيزا و الكولوسيوم في روما.\nمدن إيطاليا أنيقة جداً و بتستقبل سياح متنوعين كل سنة.\nفينيسيا و ميلانو و روما و فلورنسا من أشهر الوجهات السياحية.\nمطبخها مشهور عالمياً و مليان نكهات و أطباق مغرية زي البيتزا و الباستا و الجنوكي و الري",
+      "prediction": "اتالية مشهورة بثقفتها الغانية بالفونون وأثرها الترخية العزمة زي بورج بزة والكلوسوم في روما.\nمدين اتالية أنيقة جداً وبتستقبل سيحة متناويعين كل سنا.\nفينسية وميلانه وروما وفلورينسة من أشهر الوجهات السيحية.\nمتبخها مشهور علامية وماليان نكهات وأطباق مغرية زي البيزة والبستة والجنوشي والريزوطه، ودايماً بيكو"
+    },
+    {
+      "ID": "279240",
+      "mode": "franco",
+      "edits": 373,
+      "ref_chars": 2568,
+      "row_cer": 0.1452,
+      "source": "elmagaseb elmqarana mn elrby3 elawl le3am 2016 ela elrby3 elawl le3am 2017 7waly 2.8 gza2 fe elmlywn.\nrbma sa3dt zahra elnenyena elda3efa fe alm7eet alpasefy fe awakr 3am 2016 3la tbreed as67 elm7eet wteqleel nseb thani 2oksid elkrbwn qeelaan.\nzyada bmqdar 2.8 gza2 fe elmlywn fe 3am 2017, law 7slt, ",
+      "reference": "المكاسب المقارنة من الربع الأول لعام 2016 إلى الربع الأول لعام 2017 حوالي 2.8 جزء في المليون.\nربما ساعدت ظاهرة النينيا الضعيفة في المحيط الهادئ في أواخر عام 2016 على تبريد أسطح المحيطات وتقليل نسبة ثاني أكسيد الكربون قليلاً.\nزيادة بمقدار 2.8 جزء في المليون في عام 2017، إذا حدثت، ستكون رابع أعلى معدل",
+      "prediction": "المجاصب المقارانا من الربيع الأول لعام 2016 الى الربيع الأول لعام 2017 حوالي 2.8 جزاء في المليون.\nربما ساعدت زهرة النينا الدعفة في المحية الباسيفي في أواكر عام 2016 على تبريد أسطح المحية وتقليل نسب ثاني قكسيد الكربون قيلان.\nزيادة بمقدر 2.8 جزاء في المليون في عام 2017، لو حصلت، حتكون ربع أعلى معدل زي"
+    },
+    {
+      "ID": "204818",
+      "mode": "franco",
+      "edits": 372,
+      "ref_chars": 2564,
+      "row_cer": 0.1451,
+      "source": "qwat elamn elmalizia 7aasrt mn 100 l200 frd mn elgish elmalaky lsolw, elly mt7snyn fe qarya lahad dato mn osbo3en 3shan ydhgto 3la mt2albatohm eltar5eya belard.\nwel7komatn elflbynia welmalizia dl2oty fe mofawdat mshdoda 3shan y7lwo elnza3 mn gher est5dam elqwa.\nelthwar, elly gayen mn mqata3 geza sol",
+      "reference": "قوات الأمن الماليزية حاصرت من 100 ل 200 فرد من الجيش الملكي لسولو، اللي متحصنين في قرية لاهاد داتو من أسبوعين عشان يضغطوا على مطالبهم التاريخية بالأرض.\nوالحكومتين الفلبينية والماليزية دلوقتي في مفاوضات مشدودة عشان يحلوا النزاع من غير استخدام القوة.\nالثوار، اللي جايين من مقاطعة جزيرة سولو المستقلة ذا",
+      "prediction": "قوات الأمن الماليزية حاصرت من 10 ل20 فرض من الجيش الملاكي لسولو، الليمتحسنين في قارية لهاد داته من أسبوعن عشان يدهجتو على متقلباتهم الترخية بالأرد.\nوالحكوماتن الفلبينيا والماليزية دلقوتي في مفودات مشدودة عشان يحلو النزاع من غر استخدام القوى.\nالثوار، الليجاين من مقاتاع جزة سلو المستقلة زثية في جنوب غ"
+    },
+    {
+      "ID": "478631",
+      "mode": "franco",
+      "edits": 364,
+      "ref_chars": 2872,
+      "row_cer": 0.1267,
+      "source": "Za3eem 7ezb el 3omala, Keir Starmer, haytalab en el talaba fe el madares yet3allemo aktar 3an tareekh britania el aswad, 3ashan ysa3edhom ywaslo le fahm kaamel llnedal men agl el msaawa.\nStarmer hayzoor met7af london ma3 wzeera el msaawa fe el zill, Marsha De Cordova, 3ashan ye7telfo be bedaya shahr",
+      "reference": "زعيم حزب العمال، كير ستارمر، هايطالب إن الطلبة في المدارس يتعلموا أكتر عن تاريخ بريطانيا الأسود، عشان يساعدهم يوصلوا لفهم كامل للنضال من أجل المساواة.\nستارمر هايزور متحف لندن مع وزيرة المساواة في الظل، مارشا دي كوردوفا، عشان يحتفلوا ببداية شهر تاريخ السود، وهينضموا للمطالبين بمنهج دراسي أكثر تنوع.\nق",
+      "prediction": "زعيم حظب العملة، كير سترمر، هيتلب إن التلبة في المدرس يتعلما أكتر عن تريخ بريتانيا الأسواد، عشان يساعدهم يوصلو لفهم كامل للدل من أجل المساوة.\nسترمر هيزور متحف لندون مع وزيرة المساوة في الزيل، مرشة دي كورضوفة، عشان يحتلفو ببداية شهر تريخ السود، وهينطمو للمتلابين بمنهاج دراسي أكتر تنوع.\nقل سترمر في تص"
+    },
+    {
+      "ID": "86407",
+      "mode": "franco",
+      "edits": 353,
+      "ref_chars": 2687,
+      "row_cer": 0.1314,
+      "source": "Mmeezat 5warzmeyat elta3lem elally fe sana 2022\nelta3lem elally howa derasa barameg elcomputer elly bet2dar tet3alem men 3'eer ma tekon mbramga beshra7.\n2ahna delwa2ty fe 3asr elalat elly bet2dar tet3alem men elbeyanaty, w tet5ad kararate bmo2stawa me3en men elest2lalyya, w bt7asan ma3a el5ebra.\n5wa",
+      "reference": "مميزات خوارزميات التعلم الآلي في سنة 2022\nالتعلم الآلي هو دراسة برامج الكمبيوتر اللي بتقدر تتعلم من غير ما تكون مبرمجة بشكل صريح.\nاحنا دلوقتي في عصر الآلات اللي بتقدر تتعلم من البيانات، وتاخد قرارات بمستوى معين من الاستقلالية، وتتحسن مع الخبرة.\nخوارزميات التعلم الآلي بتسمح للشركات باستغلال فرص غير م",
+      "prediction": "ميزات خوارزميات التعلم الالل في سنة 202ق\nالتعلم الالليهو دراسة برامج الكومبوتر اللي بتقدر تتعلم من عير ما تكون مبرمجة بشراح.\nأهنا دلوقتي في عصر الالات اللي بتقدر تتعلم من البياناتي، وتتخد كرات بمؤستوة معن من الاستقلالية، وبتحصان معة الخبرة.\nخوارزميات التعلم الاللي بتسمح للشريكات بقستلل فرسة غير مسبو"
+    },
+    {
+      "ID": "25980",
+      "mode": "franco",
+      "edits": 334,
+      "ref_chars": 2164,
+      "row_cer": 0.1543,
+      "source": "3amleya takmeem elma3da, aw ma te3raf bejara7a tadeeq elma3da belmanzar, heya 3amleya gar7eya betet2asem lemsa3da elafrad elly 3andohom samna mafretta w elnas elly 3andohom makhatir se7eya mertabeta belsamna 3ashan yesetrou 3ala waznhom w se7thom.\n7sb mostashfa Brigham & Women's (BWH), tana2ol elso3",
+      "reference": "عملية تكميم المعدة، أو ما تعرف بجراحة تضييق المعدة بالمنظار، هي عملية جراحية بتتسعمل لمساعدة الأفراد اللي عندهم سمنة مفرطة والناس اللي عندهم مخاطر صحية مرتبطة بالسمنة عشان يسيطروا على وزنهم وصحتهم.\nحسب مستشفى بريجهام آند ويمنز (بي دابليو إتش)، تناول السعرات الحرارية والأحجام المناسبة اللي بيوصي بيها",
+      "prediction": "عملية تكميم المعدة، أو ما تعرف بجارحة تديق المعدة بالمنظار، هيا عملية جرحية بتتقسم لمساعدة الأفراض الليعندهم سمنا مفرتة والناس الليعندهم مخطير سحية مرتبتة بالسمنا عشان يستروا على وزنهم و سحثهم.\nحسب مستشفة بريغم ومنس (بوه)، تناقول الصوعرات الحرارية والأحيام المناسبة اللي يواسي بيه الدكتور بعد العملية"
+    },
+    {
+      "ID": "529431",
+      "mode": "franco",
+      "edits": 313,
+      "ref_chars": 2037,
+      "row_cer": 0.1537,
+      "source": "Ezzay et3allem el tawareekh?\nAna bakra7'hom - w kamen mesh ba3raf a7fazhom.\nHettefage2 law 3areft en mo3'zem el tawareekh elly fe kotobak 3'alat.\nEnnek te2dar tosf 7agat fe el tareekh:\nMesh lazma te3raf el tareekh le kol 7a2e2a. El gomel ly zay \"ba3deen\" w \"ba3d shwaya\" 3adaan betkoon kefaya, w akta",
+      "reference": "ازاي اتعلم التواريخ؟\nانا بكرههم - و كمان مش بعرف احفظهم.\nهتتفاجئ لو عرفت ان معظم التواريخ اللي في كتبك غلط.\nانك تقدر توصف حاجات في التاريخ:\nمش لازم تعرف التاريخ لكل حقيقة. الجمل اللي زي \"بعدين\" و \"بعد شوية\" عادةً بتكون كفاية، و اكتر حاجة هتحتاجها عادةً هي \"في سنة 1938...\" في القصص دي، مفيش داعي تحفظ",
+      "prediction": "ازاي اتعلم التواريخ؟\nأنا بكرحهم - وكمن مش بعرف أحفظهم.\nهتفاجق لو عارفت إن معزم التواريخ الليفي كتوبك علات.\nإنك تقدر تسف حاجات في التريخ:\nمش لازما تعرف التريخ لكل حئقة. الجمل ليزي \"بعدين\" و\"بعد شوية\" عداً بتكون كفاية، وأكتر حاجة حتتاجها عداً هية \"في سنة 1938.\" في القحبار دي، مفيش دعي تحفز تريخ الل لو"
+    },
+    {
+      "ID": "12339",
+      "mode": "franco",
+      "edits": 302,
+      "ref_chars": 2199,
+      "row_cer": 0.1373,
+      "source": "Ma3 zeiada sh3beya el-deragat el-morta6ita bel-fezeia bshkel thaabit sana wara sana, ba2a mohim delwa2ty aktr mn ay wa2t fat en el-madares ta3mel a2saa majhood 3shan te7'addar el-talaab lewa7ed mn as3ab kheyarat el-deragat.\nFa el-so2al howa eh elly el-mesta2wa el-motaqaddem fe el-fezeia y7'a22oh fe ",
+      "reference": "مع زيادة شعبية الدرجات المرتبطة بالفيزياء بشكل ثابت سنة بعد سنة، بقى مهم دلوقتي أكتر من أي وقت فات إن المدارس تعمل أقصى مجهود عشان تحضر الطلاب لواحد من أصعب خيارات الدرجات.\nفالسؤال هو إيه اللي المفروض المستوى المتقدم في الفيزياء يحققه في الموضوع ده؟\nده ممكن ينقسم لجزئين أساسيين؛\nأولاً إنشاء مستوى قو",
+      "prediction": "مع زيادة شعبية الدراجات المرتططة بالفزية بشكل ثابيت سنا ورة سنا، بقى مهم دلوقتي أكتر من أي وقت فات إن المدارس تعمل أقساة مجهود عشان تحدر التلاب لواحد من أسعاب خيارات الدراجات.\nفة السقل هو إه الليالمستقوة المتقدم في الفزية يحقه في الموضوع ده؟\nده ممكن ينتقسم لجزئين أساسين؛\nأولان إنشاء مستوة جوي من الف"
+    },
+    {
+      "ID": "231542",
+      "mode": "franco",
+      "edits": 287,
+      "ref_chars": 2280,
+      "row_cer": 0.1259,
+      "source": "El awna di, el mogtama3 el hendi byetna2ash fe 2a3tedaa 3ala el atfal be 7amas. El 2a3tedaa da mawgood mn fatra, bs etsa3 na6a2oh ba3d 7adset Delhi. Ehna fahemeen en fe mosha'kel mogtama3eya a3'mak m7tagah tet7'al wel 2a3tedaa 3ala el atfal wa7da menhom.\nRichard Mackenzie w Katherine Sheltow byetna2",
+      "reference": "الآونة دي، المجتمع الهندي بيتناقش في قضية الاعتداء على الأطفال بحماس. القضية موجودة من فترة، بس اتسع نطاقها بعد حادثة دلهي. إحنا فاهمين إن في مشاكل مجتمعية أعمق محتاجة تتحل والاعتداء على الأطفال واحدة منها.\nريتشارد ماكينزي وكاثرين شيلتو بيتناقشوا في الموضوع الحساس ده. بيشيروا للثمانينات لما بدأت حرك",
+      "prediction": "الأونا دي، المجتمع الهندي بيتناقش في قعتداة على الأطفال بحماس. القعتداة ده موجود من فاترة، بس اتساع نطاقه بعد حدسة ديلهي. إحنا فهمين إن في مشكل مجتمعية أعمك محتجاه تتحل والقعتداة على الأطفال واحدة منهم.\nريشارد ماكنزي وكاثريني شلتو بيتناقشا في موضوع الحصاس ده. بيشيرو للمانينات لما بدائت حركات تقيد حد"
+    },
+    {
+      "ID": "181524",
+      "mode": "mixed",
+      "edits": 280,
+      "ref_chars": 2001,
+      "row_cer": 0.1399,
+      "source": "b2sl 3am, elzagaag elmodad llerasaal byste5dem 3omoman l7maya elmwazfeen w7agat gamda gedan fe elbnook, wmbany el7okoma, wma7lat elsooper market, wma7lat el5omor, wma7lat elmagawharat, wmkateb elbareed, welknasees welmadares. leh est5damat tanya, mnha 7maya el3arabeyat ww7dat eln2l.\nfe 3alm elzagaag",
+      "reference": "بشكل عام، الزجاج المضاد للرصاص بيستخدم عموماً لحماية الموظفين وحاجات قيمة جداً في البنوك، ومباني الحكومة، ومحلات السوبر ماركت، ومحلات الخمور، ومحلات المجوهرات، ومكاتب البريد، والكنائس والمدارس. ليه استخدامات تانية، منها حماية العربيات ووحدات النقل.\nفي عالم الزجاج المضاد للرصاص، النوعين الرئيسيين الم",
+      "prediction": "بقصل عام، الزاجاج المد للراسال بيستخدم عمان لحماية الموازفين وحاجات جمدة جداً في البنوك، ومباني الحكومة، وماحلات الصوبير مركة، وماحلات الخمور، وماحلات المجوهارات، ومكاتب البريد، والكناسيس والمدارس. ليه استخدامات تانية، منها حماية العارابيات وحدات النقل.\nفي علم الزاجاج المداد للراسال، النوعين الرائسي"
+    },
+    {
+      "ID": "458448",
+      "mode": "franco",
+      "edits": 279,
+      "ref_chars": 1839,
+      "row_cer": 0.1517,
+      "source": "mo3'zala el moda el sare3a\nfee 3alam betetghayar feeh eteghazat el moda besor3a, fee wa3y metzayed belta2ther elbe2y lel sen3'a de.\nel ma9'al da beyet3ame' fe el 7aga elmel7'a lestedama fee sen3'a el moda, w beyestekshf atharha w darora el taghyir.\nzorna delwa2ty 3ashan teshtery hoody spider\nel moda",
+      "reference": "معضلة الموضة السريعة\nفي عالم بتتغير فيه اتجاهات الموضة بسرعة، في وعي متزايد بالتأثير البيئي لصناعة الموضة.\nالمقال ده بيتعمق في الحاجة الملحة للاستدامة في صناعة الموضة، وبيستكشف آثارها وضرورة التغيير.\nزورنا دلوقتي علشان تشتري هودي سبايدر\nالموضة السريعة، اللي بتتميز بالإنتاج السريع والقطع منخفضة التكل",
+      "prediction": "معظلة المدة السريعة\nفي علم بتتغيار فيه اتغزات المدة بسورعة، في واعي متزايد بالتقثر البيئي للسنعة دي.\nالمقل ده بيتعام في الحاجة الملحة لاستدامة في سنعة المدة، وبيستكشف أثارها ودرة التغير.\nزورنا دلوقتي عشان تشتري هودي سبيدير\nالمدة السريعة، اللي بتتميز بالإنحة السري والقتاة منخصة التكلفة، سيطرة على الس"
+    },
+    {
+      "ID": "231666",
+      "mode": "franco",
+      "edits": 277,
+      "ref_chars": 2480,
+      "row_cer": 0.1117,
+      "source": "3elm el3esab elta3leemy w tatwor elmakh fe mar7let eltofola elmobakra\nkteer mn fosol eltofola elmobakra el7adisa betkoon markazia.\nelatfal beyet3allmo elktaba fe qesm elktaba, welqera2a fe markaz elqera2a, welrasm fe markaz elfunoon.\nelatfal bettwor mharat-hom el-ejtema3eya wel-3ab el-ta5yely fe mar",
+      "reference": "علم الأعصاب التعليمي وتطور المخ في مرحلة الطفولة المبكرة\nكتير من فصول الطفولة المبكرة الحديثة بتكون مركزية.\nالأطفال بيتعلموا الكتابة في قسم الكتابة، والقراءة في مركز القراءة، والرسم في مركز الفنون.\nالأطفال بتطور مهاراتهم الاجتماعية واللعب التخيلي في مركز اللعب الدرامي، وبتطور مهاراتهم الحركية الدقيق",
+      "prediction": "علم العساب التعليمي وتطور المخ في مرحلة التفولة المبكرة\nكتير من فوصول التوفولة المباكرة الحديسة بتكون مركزية.\nالأطفال بيتعلما الكتبة في قسم الكتبة، والقراقة في مركز القراقة، والرسم في مركز الفونون.\nالأطفال بتور مهاراتهم الاجتمعية والعاب التخيلي في مركز العب الدرامي، وبتور مهاراتهم الحركاتية الدخلة و"
+    }
+  ]
+}

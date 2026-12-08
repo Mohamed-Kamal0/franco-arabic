@@ -1,0 +1,428 @@
+{
+  "model": "optimized_cnn_cleaned_ft",
+  "checkpoint_sha256": "bd88453dee3172e39ed251fcad5a0f39b2db797a11cd39c3ed8e9fb434e94dbe",
+  "scope": "64 seeded retained held-out documents matched in the original dataset.csv by ID and source hash",
+  "references": "original Egyptian with formatting intact",
+  "preprocessing": "05 tokenizer.prepare_source_text applied per Franco line before chunking; original line breaks and every row retained",
+  "decoder": {
+    "strategy": "autoregressive",
+    "beam_size": 3,
+    "length_penalty": 0.6,
+    "phonetic_rerank_weight": 0,
+    "batch_size": 12,
+    "use_amp": false
+  },
+  "predictions_csv": "notebook_05_original_preclean_predictions.csv",
+  "original_baseline": {
+    "rows": 64,
+    "char_edits": 10606,
+    "ref_chars": 120677,
+    "word_edits": 3306,
+    "ref_words": 20556,
+    "exact_matches": 0,
+    "CER": 0.08788750134656977,
+    "WER": 0.16082895504962055,
+    "exact_match": 0.0
+  },
+  "clean_before_chunking": {
+    "rows": 64,
+    "char_edits": 10606,
+    "ref_chars": 120677,
+    "word_edits": 3306,
+    "ref_words": 20556,
+    "exact_matches": 0,
+    "CER": 0.08788750134656977,
+    "WER": 0.16082895504962055,
+    "exact_match": 0.0
+  },
+  "delta_CER": 0.0,
+  "delta_percentage_points": 0.0,
+  "documents_with_different_chunks": 11,
+  "documents_with_different_predictions": 0,
+  "documents": [
+    {
+      "ID": "421678",
+      "reference_characters": 2042,
+      "before_edits": 41,
+      "after_edits": 41
+    },
+    {
+      "ID": "80184",
+      "reference_characters": 2207,
+      "before_edits": 109,
+      "after_edits": 109
+    },
+    {
+      "ID": "16235",
+      "reference_characters": 2482,
+      "before_edits": 331,
+      "after_edits": 331
+    },
+    {
+      "ID": "408831",
+      "reference_characters": 1733,
+      "before_edits": 24,
+      "after_edits": 24
+    },
+    {
+      "ID": "138368",
+      "reference_characters": 1430,
+      "before_edits": 228,
+      "after_edits": 228
+    },
+    {
+      "ID": "63582",
+      "reference_characters": 1966,
+      "before_edits": 123,
+      "after_edits": 123
+    },
+    {
+      "ID": "57086",
+      "reference_characters": 1502,
+      "before_edits": 12,
+      "after_edits": 12
+    },
+    {
+      "ID": "521623",
+      "reference_characters": 590,
+      "before_edits": 51,
+      "after_edits": 51
+    },
+    {
+      "ID": "503570",
+      "reference_characters": 594,
+      "before_edits": 103,
+      "after_edits": 103
+    },
+    {
+      "ID": "295804",
+      "reference_characters": 4449,
+      "before_edits": 1077,
+      "after_edits": 1077
+    },
+    {
+      "ID": "210762",
+      "reference_characters": 1511,
+      "before_edits": 92,
+      "after_edits": 92
+    },
+    {
+      "ID": "428370",
+      "reference_characters": 1443,
+      "before_edits": 20,
+      "after_edits": 20
+    },
+    {
+      "ID": "220773",
+      "reference_characters": 1543,
+      "before_edits": 23,
+      "after_edits": 23
+    },
+    {
+      "ID": "502214",
+      "reference_characters": 2049,
+      "before_edits": 18,
+      "after_edits": 18
+    },
+    {
+      "ID": "179439",
+      "reference_characters": 1501,
+      "before_edits": 78,
+      "after_edits": 78
+    },
+    {
+      "ID": "8224",
+      "reference_characters": 889,
+      "before_edits": 39,
+      "after_edits": 39
+    },
+    {
+      "ID": "368913",
+      "reference_characters": 1405,
+      "before_edits": 75,
+      "after_edits": 75
+    },
+    {
+      "ID": "349673",
+      "reference_characters": 1747,
+      "before_edits": 21,
+      "after_edits": 21
+    },
+    {
+      "ID": "289407",
+      "reference_characters": 1952,
+      "before_edits": 112,
+      "after_edits": 112
+    },
+    {
+      "ID": "205377",
+      "reference_characters": 1692,
+      "before_edits": 17,
+      "after_edits": 17
+    },
+    {
+      "ID": "7834",
+      "reference_characters": 1190,
+      "before_edits": 32,
+      "after_edits": 32
+    },
+    {
+      "ID": "316035",
+      "reference_characters": 2004,
+      "before_edits": 156,
+      "after_edits": 156
+    },
+    {
+      "ID": "377629",
+      "reference_characters": 1668,
+      "before_edits": 137,
+      "after_edits": 137
+    },
+    {
+      "ID": "494220",
+      "reference_characters": 1962,
+      "before_edits": 47,
+      "after_edits": 47
+    },
+    {
+      "ID": "168919",
+      "reference_characters": 718,
+      "before_edits": 71,
+      "after_edits": 71
+    },
+    {
+      "ID": "99760",
+      "reference_characters": 3476,
+      "before_edits": 383,
+      "after_edits": 383
+    },
+    {
+      "ID": "512605",
+      "reference_characters": 1432,
+      "before_edits": 30,
+      "after_edits": 30
+    },
+    {
+      "ID": "4414",
+      "reference_characters": 1746,
+      "before_edits": 47,
+      "after_edits": 47
+    },
+    {
+      "ID": "379018",
+      "reference_characters": 476,
+      "before_edits": 14,
+      "after_edits": 14
+    },
+    {
+      "ID": "507515",
+      "reference_characters": 588,
+      "before_edits": 89,
+      "after_edits": 89
+    },
+    {
+      "ID": "16433",
+      "reference_characters": 2975,
+      "before_edits": 460,
+      "after_edits": 460
+    },
+    {
+      "ID": "174481",
+      "reference_characters": 1796,
+      "before_edits": 46,
+      "after_edits": 46
+    },
+    {
+      "ID": "307559",
+      "reference_characters": 1156,
+      "before_edits": 59,
+      "after_edits": 59
+    },
+    {
+      "ID": "33283",
+      "reference_characters": 1332,
+      "before_edits": 50,
+      "after_edits": 50
+    },
+    {
+      "ID": "173187",
+      "reference_characters": 1720,
+      "before_edits": 26,
+      "after_edits": 26
+    },
+    {
+      "ID": "369404",
+      "reference_characters": 2185,
+      "before_edits": 24,
+      "after_edits": 24
+    },
+    {
+      "ID": "162940",
+      "reference_characters": 4451,
+      "before_edits": 1289,
+      "after_edits": 1289
+    },
+    {
+      "ID": "9566",
+      "reference_characters": 996,
+      "before_edits": 67,
+      "after_edits": 67
+    },
+    {
+      "ID": "93478",
+      "reference_characters": 4914,
+      "before_edits": 1660,
+      "after_edits": 1660
+    },
+    {
+      "ID": "91672",
+      "reference_characters": 1212,
+      "before_edits": 28,
+      "after_edits": 28
+    },
+    {
+      "ID": "290771",
+      "reference_characters": 5187,
+      "before_edits": 1314,
+      "after_edits": 1314
+    },
+    {
+      "ID": "212617",
+      "reference_characters": 1247,
+      "before_edits": 17,
+      "after_edits": 17
+    },
+    {
+      "ID": "472071",
+      "reference_characters": 1502,
+      "before_edits": 39,
+      "after_edits": 39
+    },
+    {
+      "ID": "371018",
+      "reference_characters": 662,
+      "before_edits": 10,
+      "after_edits": 10
+    },
+    {
+      "ID": "234002",
+      "reference_characters": 2734,
+      "before_edits": 146,
+      "after_edits": 146
+    },
+    {
+      "ID": "384062",
+      "reference_characters": 1310,
+      "before_edits": 6,
+      "after_edits": 6
+    },
+    {
+      "ID": "279197",
+      "reference_characters": 780,
+      "before_edits": 11,
+      "after_edits": 11
+    },
+    {
+      "ID": "77657",
+      "reference_characters": 2246,
+      "before_edits": 21,
+      "after_edits": 21
+    },
+    {
+      "ID": "41329",
+      "reference_characters": 1229,
+      "before_edits": 2,
+      "after_edits": 2
+    },
+    {
+      "ID": "229730",
+      "reference_characters": 692,
+      "before_edits": 21,
+      "after_edits": 21
+    },
+    {
+      "ID": "359137",
+      "reference_characters": 2601,
+      "before_edits": 88,
+      "after_edits": 88
+    },
+    {
+      "ID": "317",
+      "reference_characters": 942,
+      "before_edits": 7,
+      "after_edits": 7
+    },
+    {
+      "ID": "178693",
+      "reference_characters": 2389,
+      "before_edits": 119,
+      "after_edits": 119
+    },
+    {
+      "ID": "37147",
+      "reference_characters": 1911,
+      "before_edits": 39,
+      "after_edits": 39
+    },
+    {
+      "ID": "131705",
+      "reference_characters": 1141,
+      "before_edits": 51,
+      "after_edits": 51
+    },
+    {
+      "ID": "188581",
+      "reference_characters": 1770,
+      "before_edits": 24,
+      "after_edits": 24
+    },
+    {
+      "ID": "410433",
+      "reference_characters": 598,
+      "before_edits": 17,
+      "after_edits": 17
+    },
+    {
+      "ID": "12176",
+      "reference_characters": 1048,
+      "before_edits": 18,
+      "after_edits": 18
+    },
+    {
+      "ID": "78803",
+      "reference_characters": 1481,
+      "before_edits": 92,
+      "after_edits": 92
+    },
+    {
+      "ID": "514591",
+      "reference_characters": 3504,
+      "before_edits": 631,
+      "after_edits": 631
+    },
+    {
+      "ID": "78170",
+      "reference_characters": 3872,
+      "before_edits": 372,
+      "after_edits": 372
+    },
+    {
+      "ID": "204419",
+      "reference_characters": 2496,
+      "before_edits": 90,
+      "after_edits": 90
+    },
+    {
+      "ID": "178283",
+      "reference_characters": 3926,
+      "before_edits": 129,
+      "after_edits": 129
+    },
+    {
+      "ID": "86239",
+      "reference_characters": 2685,
+      "before_edits": 33,
+      "after_edits": 33
+    }
+  ]
+}

@@ -17,7 +17,7 @@ from ..data.phonetic import (
     target_skeleton,
     tokenize_for_alignment,
 )
-from .metrics import compute_corpus_metrics, edit_operations_traceback, levenshtein_distance
+from .metrics import edit_operations_traceback, levenshtein_distance, word_edit_distance
 
 ARABIZI_DIGIT_RX = re.compile(r"[2356789]")
 DIGRAPH_RX = re.compile(r"(?i)sh|kh|gh|th|ch|[3769]'")
@@ -44,28 +44,52 @@ def run_error_analysis(
     records: Sequence[Dict[str, Any]],
     train_word_freq: Optional[Dict[str, int]] = None,
 ) -> Dict[str, Any]:
-    """Produce full diagnostic breakdown for validation/test predictions."""
+    """Produce full diagnostic breakdown for validation/test predictions in a single pass."""
     freqs = train_word_freq or {}
-    refs = [r["reference"] for r in records]
-    preds = [r["prediction"] for r in records]
-    overall = compute_corpus_metrics(refs, preds, with_edit_rates=True)
+
+    total_chars = 0
+    total_char_edits = 0
+    total_words = 0
+    total_word_edits = 0
+    exact_matches = 0
+    ins = dels = subs = 0
 
     confusions: Counter = Counter()
     edit_categories: Counter = Counter()
-    slice_buckets: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    # Per-slice accumulators: [rows, char_edits, ref_chars, word_edits, ref_words, exact_matches]
+    slice_counts: Dict[str, List[int]] = defaultdict(lambda: [0, 0, 0, 0, 0, 0])
     word_slice_stats: Dict[str, Counter] = defaultdict(Counter)
     word_coverage = Counter()
 
     scored_rows = []
     for r in tqdm(records, desc="Detailed error analysis", mininterval=5):
         src = r["source"]
-        ref = r["reference"]
-        pred = r["prediction"]
+        ref = r["reference"] or ""
+        pred = r["prediction"] or ""
+        ref_len = len(ref)
         edits_n = int(levenshtein_distance(ref, pred))
+        rw_list = ref.split()
+        pw_list = pred.split()
+        ref_w = len(rw_list)
+        w_edits = word_edit_distance(rw_list, pw_list)
+        exact = int(ref == pred)
+
+        total_chars += ref_len
+        total_char_edits += edits_n
+        total_words += ref_w
+        total_word_edits += w_edits
+        exact_matches += exact
+
         ops = edit_operations_traceback(ref, pred) if edits_n > 0 else Counter()
         confusions.update(ops)
 
         for (rc, hc), cnt in ops.items():
+            if not rc:
+                ins += cnt
+            elif not hc:
+                dels += cnt
+            else:
+                subs += cnt
             pair = rc + hc
             if any(c in "ءأؤإئآ" for c in pair):
                 edit_categories["hamza_edits"] += cnt
@@ -81,18 +105,18 @@ def run_error_analysis(
                 edit_categories["heh_teh_marbuta_edits"] += cnt
 
         mode = r.get("mode") or source_mode(src)
-        slice_buckets[f"mode_{mode}"].append(r)
+        row_buckets = [f"mode_{mode}"]
         if len(src) < 40:
-            slice_buckets["length_short"].append(r)
+            row_buckets.append("length_short")
         elif len(src) <= 160:
-            slice_buckets["length_medium"].append(r)
+            row_buckets.append("length_medium")
         else:
-            slice_buckets["length_long"].append(r)
+            row_buckets.append("length_long")
 
         if ARABIZI_DIGIT_RX.search(src):
-            slice_buckets["contains_franco_digits"].append(r)
+            row_buckets.append("contains_franco_digits")
         if DIGRAPH_RX.search(src):
-            slice_buckets["contains_digraphs"].append(r)
+            row_buckets.append("contains_digraphs")
 
         # Word-level aligned slices (unseen, rare, frequent, English loanwords, Franco digits, ambiguous)
         xs, ref_spans = tokenize_for_alignment(src, ref)
@@ -130,29 +154,68 @@ def run_error_analysis(
         # Reference phonetic cleanliness tier (read-only diagnostic; NEVER excludes any eval row!)
         mean_phon = sum(phon_scores) / max(len(phon_scores), 1) if phon_scores else 0.0
         if mean_phon >= 0.85:
-            slice_buckets["ref_quality_gold"].append(r)
+            row_buckets.append("ref_quality_gold")
         elif mean_phon >= 0.70:
-            slice_buckets["ref_quality_silver"].append(r)
+            row_buckets.append("ref_quality_silver")
         else:
-            slice_buckets["ref_quality_noisy_or_hard"].append(r)
+            row_buckets.append("ref_quality_noisy_or_hard")
+
+        for bname in row_buckets:
+            acc = slice_counts[bname]
+            acc[0] += 1
+            acc[1] += edits_n
+            acc[2] += ref_len
+            acc[3] += w_edits
+            acc[4] += ref_w
+            acc[5] += exact
 
         scored_rows.append(
             {
                 "ID": r.get("ID", ""),
                 "mode": mode,
                 "edits": edits_n,
-                "ref_chars": len(ref),
-                "row_cer": round(edits_n / max(len(ref), 1), 4),
+                "ref_chars": ref_len,
+                "row_cer": round(edits_n / max(ref_len, 1), 4),
                 "source": src[:300],
                 "reference": ref[:300],
                 "prediction": pred[:300],
             }
         )
 
+    n = max(len(records), 1)
+    denom_c = max(total_chars, 1)
+    denom_w = max(total_words, 1)
+    overall: Dict[str, Any] = {
+        "rows": len(records),
+        "char_edits": total_char_edits,
+        "ref_chars": total_chars,
+        "word_edits": total_word_edits,
+        "ref_words": total_words,
+        "exact_matches": exact_matches,
+        "CER": total_char_edits / denom_c,
+        "WER": total_word_edits / denom_w,
+        "exact_match": exact_matches / n,
+        "insertions": ins,
+        "deletions": dels,
+        "substitutions": subs,
+        "insertion_rate": ins / denom_c,
+        "deletion_rate": dels / denom_c,
+        "substitution_rate": subs / denom_c,
+    }
     slices_out = {
-        k: compute_corpus_metrics([x["reference"] for x in v], [x["prediction"] for x in v], with_edit_rates=False)
-        for k, v in sorted(slice_buckets.items())
-        if v
+        k: {
+            "rows": c[0],
+            "char_edits": c[1],
+            "ref_chars": c[2],
+            "word_edits": c[3],
+            "ref_words": c[4],
+            "exact_matches": c[5],
+            "CER": c[1] / max(c[2], 1),
+            "WER": c[3] / max(c[4], 1),
+            "exact_match": c[5] / max(c[0], 1),
+        }
+        for k, c in sorted(slice_counts.items())
+        if c[0] > 0
     }
     word_slices_out = {
         k: {

@@ -4,7 +4,7 @@ Soft Diagonal Cross-Attention Bias, Multi-Scale Conv1D Bank, and Open-Vocabulary
 from __future__ import annotations
 
 import math
-from typing import Dict, Optional, Sequence, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 import torch
 from torch import nn
@@ -187,6 +187,7 @@ class MultiHeadAttention(nn.Module):
         q = self._split(self.q_proj(query))
         if is_cross_kv_cached and past_kv is not None:
             k, v = past_kv
+            out_kv: Tuple[Any, ...] = (k, v)
         else:
             src = query if key_value is None else key_value
             k = self._split(self.k_proj(src))
@@ -197,9 +198,33 @@ class MultiHeadAttention(nn.Module):
                 cos_k, sin_k = self.rope.get_cos_sin(k.size(2), rope_offset, k.device, k.dtype)
                 k = apply_rotary(k, cos_k, sin_k)
             if past_kv is not None and not is_cross_kv_cached:
-                pk, pv = past_kv
-                k = torch.cat([pk, k], dim=2)
-                v = torch.cat([pv, v], dim=2)
+                if len(past_kv) == 3:
+                    k_buf, v_buf, cur_len = past_kv
+                    t_new = k.size(2)
+                    end = cur_len + t_new
+                    if k_buf.dtype != k.dtype:
+                        k_buf = k_buf.to(k.dtype)
+                        v_buf = v_buf.to(v.dtype)
+                    if end > k_buf.size(2):
+                        new_cap = max(end, k_buf.size(2) * 2)
+                        nk = torch.empty((k_buf.size(0), k_buf.size(1), new_cap, k_buf.size(3)), device=k_buf.device, dtype=k_buf.dtype)
+                        nv = torch.empty_like(nk)
+                        if cur_len > 0:
+                            nk[:, :, :cur_len, :] = k_buf[:, :, :cur_len, :]
+                            nv[:, :, :cur_len, :] = v_buf[:, :, :cur_len, :]
+                        k_buf, v_buf = nk, nv
+                    k_buf[:, :, cur_len:end, :] = k
+                    v_buf[:, :, cur_len:end, :] = v
+                    k = k_buf[:, :, :end, :]
+                    v = v_buf[:, :, :end, :]
+                    out_kv = (k_buf, v_buf, end)
+                else:
+                    pk, pv = past_kv
+                    k = torch.cat([pk, k], dim=2)
+                    v = torch.cat([pv, v], dim=2)
+                    out_kv = (k, v)
+            else:
+                out_kv = (k, v)
         if self.rope is not None and key_value is None and is_cross_kv_cached:
             cos_q, sin_q = self.rope.get_cos_sin(q.size(2), rope_offset, q.device, q.dtype)
             q = apply_rotary(q, cos_q, sin_q)
@@ -224,7 +249,7 @@ class MultiHeadAttention(nn.Module):
 
         out = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_bias, dropout_p=drop_p, is_causal=is_causal)
         out = out.transpose(1, 2).contiguous().view(query.size(0), query.size(1), self.d_model)
-        return self.o_proj(out), (k, v)
+        return self.o_proj(out), out_kv
 
 
 class PreNormEncoderLayer(nn.Module):

@@ -1,0 +1,19 @@
+{
+  "validation": {
+    "rows": 16,
+    "char_edits": 8000,
+    "ref_chars": 26641,
+    "word_edits": 4396,
+    "ref_words": 4559,
+    "exact_matches": 0,
+    "CER": 0.30028902818963255,
+    "WER": 0.9642465452950209,
+    "exact_match": 0.0,
+    "insertions": 1497,
+    "deletions": 3370,
+    "substitutions": 3133,
+    "insertion_rate": 0.056191584399984985,
+    "deletion_rate": 0.1264967531248827,
+    "substitution_rate": 0.11760069066476483
+  }
+}

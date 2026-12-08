@@ -1,4 +1,7 @@
 """Common launcher for the four independently configured Kaggle Transformer notebooks."""
+import os
+import signal
+import time
 import shutil
 import subprocess
 import sys
@@ -8,7 +11,7 @@ from .io import discover_saved_run
 
 
 def run_transformer_notebook(code_dir, data_dir, cfg_path, output_dir, experiment_id, mode,
-                             variant, gpu_count, resume_from=None, cleaning_ablation=False):
+                             variant, gpu_count, resume_from=None, cleaning_ablation=False, session_deadline=None, init_from=None):
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
     mode_key = "recommended" if mode in ("resume", "inference_only") else mode
@@ -42,6 +45,32 @@ def run_transformer_notebook(code_dir, data_dir, cfg_path, output_dir, experimen
                 "--out", str(dest), "--mode", mode_key, "--experiment-id", name, "--variant", tier]
         if mode == "resume" or (dest / "latest_checkpoint.pt").is_file():
             cmd.append("--resume")
+        elif init_from is not None:
+            cmd.extend(["--init-from", str(init_from)])
         print("Launching", " ".join(cmd), flush=True)
-        subprocess.run(cmd, cwd=code_dir, check=True)
+        env = dict(os.environ)
+        env.setdefault("TORCH_NCCL_ASYNC_ERROR_HANDLING", "1")
+        env.setdefault("TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC", "3600")
+        if session_deadline is None:
+            subprocess.run(cmd, cwd=code_dir, env=env, check=True)
+            continue
+        remaining = session_deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Session budget exhausted before launching training.")
+        # Reserve 15 minutes before the hard kill so training/evaluation finalize and flush cleanly.
+        soft_deadline = session_deadline - 900.0 if remaining > 1800.0 else session_deadline
+        env["FRANCO_SESSION_DEADLINE"] = str(soft_deadline)
+        with subprocess.Popen(cmd, cwd=code_dir, env=env, start_new_session=True) as job:
+            try:
+                status = job.wait(timeout=remaining)
+            except subprocess.TimeoutExpired:
+                os.killpg(job.pid, signal.SIGTERM)
+                try:
+                    job.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    os.killpg(job.pid, signal.SIGKILL)
+                print("Session time limit reached. Inspect saved checkpoints and validation scope.", flush=True)
+                break
+            if status:
+                raise subprocess.CalledProcessError(status, cmd)
     return out_path

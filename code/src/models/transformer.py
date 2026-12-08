@@ -176,15 +176,36 @@ class CharacterTransformerSeq2Seq(nn.Module):
     # ------------------------------------------------------------------
     # Exact KV-cached incremental decoding interface (greedy & beam)
     # ------------------------------------------------------------------
-    def init_decoder_state(self, memory: torch.Tensor, src_pad_mask: torch.Tensor) -> Dict[str, Any]:
+    def init_decoder_state(self, memory: torch.Tensor, src_pad_mask: torch.Tensor, max_steps: int = 384) -> Dict[str, Any]:
         cross_kv = [layer.cross_attn.project_kv(memory) for layer in self.decoder_layers]
-        self_kv: List[Optional[Tuple[torch.Tensor, torch.Tensor]]] = [None] * len(self.decoder_layers)
-        return {
+        b = memory.size(0)
+        head_dim = self.d_model // self.nhead
+        cap = max(64, int(max_steps))
+        self_kv: List[Tuple[torch.Tensor, torch.Tensor, int]] = [
+            (
+                torch.empty((b, self.nhead, cap, head_dim), device=memory.device, dtype=memory.dtype),
+                torch.empty((b, self.nhead, cap, head_dim), device=memory.device, dtype=memory.dtype),
+                0,
+            )
+            for _ in self.decoder_layers
+        ]
+        pad_bias = torch.zeros_like(src_pad_mask, dtype=memory.dtype).masked_fill(src_pad_mask, float("-inf"))[:, None, None, :]
+        state: Dict[str, Any] = {
             "memory": memory,
             "src_pad_mask": src_pad_mask,
             "cross_kv": cross_kv,
             "self_kv": self_kv,
+            "pad_bias": pad_bias,
+            "diag_j": None,
+            "diag_inv_sigma": None,
+            "diag_strength": None,
         }
+        if self.diag_bias is not None:
+            src_lens = (~src_pad_mask).sum(dim=1)
+            state["diag_j"] = torch.arange(src_pad_mask.size(1), device=memory.device, dtype=torch.float32)
+            state["diag_inv_sigma"] = 1.0 / (5.0 + 0.08 * src_lens.float()).clamp_min(4.0)
+            state["diag_strength"] = torch.nn.functional.softplus(self.diag_bias.raw_strength)
+        return state
 
     def decode_step(
         self,
@@ -193,9 +214,16 @@ class CharacterTransformerSeq2Seq(nn.Module):
         state: Dict[str, Any],
     ) -> Tuple[torch.Tensor, Dict[str, Any]]:
         y = self.pos_enc(self.tgt_emb(token.unsqueeze(1)) * math.sqrt(self.d_model), offset=step)
-        tgt_pos = torch.tensor([step], device=token.device)
-        cross_bias = self._cross_bias(state["src_pad_mask"], tgt_pos, dtype=y.dtype)
-        new_self_kv: List[Tuple[torch.Tensor, torch.Tensor]] = []
+        pad_bias = state["pad_bias"]
+        if pad_bias.dtype != y.dtype:
+            pad_bias = pad_bias.to(y.dtype)
+        if self.diag_bias is not None and state.get("diag_j") is not None:
+            delta = state["diag_j"] - (self.diag_bias.expected_src_per_tgt * float(step))
+            penalty = (-0.5 * (delta[None, :] * state["diag_inv_sigma"][:, None]).square()).clamp_min(-8.0)
+            cross_bias = pad_bias + (state["diag_strength"] * penalty[:, None, None, :]).to(y.dtype)
+        else:
+            cross_bias = pad_bias
+        new_self_kv: List[Any] = []
         for i, layer in enumerate(self.decoder_layers):
             y, kv = layer(
                 y,
@@ -214,17 +242,35 @@ class CharacterTransformerSeq2Seq(nn.Module):
             "src_pad_mask": state["src_pad_mask"],
             "cross_kv": state["cross_kv"],
             "self_kv": new_self_kv,
+            "pad_bias": state["pad_bias"],
+            "diag_j": state["diag_j"],
+            "diag_inv_sigma": state["diag_inv_sigma"],
+            "diag_strength": state["diag_strength"],
         }
         return logits, new_state
 
     def reorder_state(self, state: Dict[str, Any], indices: torch.Tensor) -> Dict[str, Any]:
-        reordered_self = [
-            None if kv is None else (kv[0].index_select(0, indices), kv[1].index_select(0, indices))
-            for kv in state["self_kv"]
-        ]
+        reordered_self = []
+        for kv in state["self_kv"]:
+            if kv is None:
+                reordered_self.append(None)
+            elif len(kv) == 3:
+                k_buf, v_buf, cur_len = kv
+                nk = torch.empty_like(k_buf)
+                nv = torch.empty_like(v_buf)
+                if cur_len > 0:
+                    nk[:, :, :cur_len, :] = k_buf[:, :, :cur_len, :].index_select(0, indices)
+                    nv[:, :, :cur_len, :] = v_buf[:, :, :cur_len, :].index_select(0, indices)
+                reordered_self.append((nk, nv, cur_len))
+            else:
+                reordered_self.append((kv[0].index_select(0, indices), kv[1].index_select(0, indices)))
         return {
             "memory": state["memory"],
             "src_pad_mask": state["src_pad_mask"],
             "cross_kv": state["cross_kv"],
             "self_kv": reordered_self,
+            "pad_bias": state["pad_bias"],
+            "diag_j": state["diag_j"],
+            "diag_inv_sigma": state["diag_inv_sigma"],
+            "diag_strength": state["diag_strength"],
         }

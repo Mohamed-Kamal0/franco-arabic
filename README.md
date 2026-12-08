@@ -15,3 +15,5 @@ The original-text view restores the full text for document IDs retained during c
 The optimized local checkpoint scored 10.98% CER on 114 cleaned validation documents. Kaggle full-training results remain pending. See reports/EXPERIMENTAL_RESULTS.md and KAGGLE_RUNBOOK.md.
 
 The archive preserves prior models, configurations and comparison notebooks for reproduction. The shared code still supports those configurations.
+
+Notebooks 05 and 09 now use configs/optimized_char_cnn.json with matched optimized training. Fresh IDs optimized_cnn_cleaned and optimized_cnn_original distinguish this recipe from earlier runs. Recommended mode enables augmentation, confidence weighting, EMA, Gold fine-tuning, averaging and decoder comparison. Refinement_pilot provides the smaller locally tested optimization budget.

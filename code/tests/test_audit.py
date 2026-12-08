@@ -78,8 +78,9 @@ class AuditRegressionTests(unittest.TestCase):
             cfg = load_config(CODE / "configs" / (family + ".json"))
             book = next((CODE.parent / "notebooks").rglob(prefix + "_*.ipynb"))
             cells = json.loads(book.read_text(encoding="utf-8"))["cells"]
-            self.assertIn(f'"{family}.json"', "".join(cells[3]["source"]))
-            self.assertIn(cfg["experiment_id"], "".join(cells[1]["source"]))
+            notebook_config = "optimized_char_cnn" if prefix == "05" else family
+            self.assertIn(f'"{notebook_config}.json"', "".join(cells[3]["source"]))
+            self.assertIn("cnn_cleaned_one_session" if prefix == "05" else cfg["experiment_id"], "".join(cells[1]["source"]))
             for flag, expected in (("use_cnn", cnn), ("use_phonetic_features", phonetic), ("use_emission_prior", phonetic)):
                 self.assertEqual(cfg["model"].get(flag, False), expected)
             resolved = copy.deepcopy(cfg)
@@ -133,3 +134,145 @@ class AuditRegressionTests(unittest.TestCase):
             for field in ("model_state_dict", "ema_state_dict"):
                 for name in ref[field]:
                     torch.testing.assert_close(ref[field][name], got[field][name], rtol=0, atol=0)
+
+    def test_finetune_two_stage_and_original_view_init_from_parent(self):
+        from src.data.evaluation_view import original_evaluation_view
+        from src.reporting.comparison import compare_and_rank
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data, raw_csv, _ = fixture(root)
+            cfg = load_config(CODE / "configs/optimized_char_cnn.json")
+            # 1. Create a parent cleaned-view checkpoint
+            parent_dir = root / "parent"
+            trainer.run_experiment(
+                data_dir=data,
+                out_dir=parent_dir,
+                config=cfg,
+                mode="smoke",
+                force_cpu=True,
+                cli_overrides={"training": {"epochs": 1, "gold_finetune_epochs": 0, "final_beam_size": 1}},
+            )
+            parent_ckpt = parent_dir / "best_model.pt"
+            self.assertTrue(parent_ckpt.is_file())
+
+            # 2. Fine-tune on the cleaned view using finetune mode (2-stage + SWA + decoding tuning + selection->full)
+            ft_dir = root / "ft_cleaned"
+            ft_overrides = {
+                "model": {"d_model": 64, "nhead": 4, "enc_layers": 2, "dec_layers": 2, "ffn_dim": 192},
+                "data": {"max_rows": 32},
+                "training": {
+                    "epochs": 1,
+                    "gold_finetune_epochs": 1,
+                    "gold_finetune_max_rows": 24,
+                    "max_batch_size": 8,
+                    "max_tokens": 1024,
+                    "grad_accum": 1,
+                    "selection_docs": 2,
+                    "eval_batch_size": 16,
+                    "final_beam_size": 2,
+                    "tune_decoding_on_val": True,
+                    "keep_top_k": 3,
+                    "checkpoint_averaging": True,
+                    "checkpoint_every_steps": 50,
+                    "num_workers": 0,
+                },
+            }
+            ft_res = trainer.run_experiment(
+                data_dir=data,
+                out_dir=ft_dir,
+                config=cfg,
+                mode="finetune",
+                force_cpu=True,
+                init_from_checkpoint=parent_ckpt,
+                cli_overrides=ft_overrides,
+            )
+            self.assertTrue((ft_dir / "full_validation.json").is_file())
+            self.assertTrue((ft_dir / "selection_metrics.json").is_file())
+            self.assertTrue(ft_res["full_validation_panel"])
+            self.assertEqual(ft_res["epochs_completed"], 2)
+            self.assertGreaterEqual(len(ft_res["decoding_trials"]), 3)
+            with patch("src.reporting.comparison.plot_comparison_charts", return_value={}):
+                cmp_out = compare_and_rank([ft_dir], root / "cmp_cleaned")
+                self.assertEqual(cmp_out["completed_count"], 1)
+                self.assertEqual(cmp_out["incompatible_count"], 0)
+
+            # 3. Fine-tune on the original_evaluation_view initialized from parent cleaned checkpoint
+            orig_data = original_evaluation_view(data, root / "orig_view", [raw_csv])
+            ft_orig_dir = root / "ft_orig"
+            ft_orig_res = trainer.run_experiment(
+                data_dir=orig_data,
+                out_dir=ft_orig_dir,
+                config=cfg,
+                mode="finetune",
+                force_cpu=True,
+                init_from_checkpoint=parent_ckpt,
+                cli_overrides=ft_overrides,
+            )
+            self.assertTrue(ft_orig_res["full_validation_panel"])
+            self.assertTrue((ft_orig_dir / "full_validation.json").is_file())
+            self.assertEqual(ft_orig_res["epochs_completed"], 2)
+
+    def test_ddp_two_rank_distributed_final_evaluation_and_clean_teardown(self):
+        import os
+        import socket
+        import subprocess
+        import sys
+        from src.reporting.comparison import compare_and_rank
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data, _, _ = fixture(root)
+            cfg = load_config(CODE / "configs/optimized_char_cnn.json")
+            # Build a compact smoke config JSON for fast 2-rank DDP verification
+            ddp_cfg = trainer.apply_execution_mode(cfg, "smoke")
+            ddp_cfg["training"].update({
+                "epochs": 1,
+                "gold_finetune_epochs": 1,
+                "selection_docs": 2,
+                "eval_batch_size": 16,
+                "final_beam_size": 2,
+                "tune_decoding_on_val": False,
+                "checkpoint_averaging": True,
+                "keep_top_k": 3,
+                "checkpoint_every_steps": 50,
+            })
+            cfg_path = root / "ddp_smoke.json"
+            cfg_path.write_text(json.dumps(ddp_cfg), encoding="utf-8")
+            out_dir = root / "ddp_out"
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.bind(("127.0.0.1", 0))
+                port = str(s.getsockname()[1])
+            cmd = [
+                sys.executable,
+                str(CODE / "train.py"),
+                "--config", str(cfg_path),
+                "--data", str(data),
+                "--out", str(out_dir),
+                "--mode", "max_perf",
+                "--cpu",
+            ]
+            procs = []
+            for rank in (0, 1):
+                env = dict(
+                    os.environ,
+                    PYTHONPATH=str(CODE),
+                    OMP_NUM_THREADS="1",
+                    USE_LIBUV="0",
+                    MASTER_ADDR="127.0.0.1",
+                    MASTER_PORT=port,
+                    WORLD_SIZE="2",
+                    RANK=str(rank),
+                    LOCAL_RANK=str(rank),
+                )
+                procs.append(subprocess.Popen(cmd, cwd=CODE, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
+            outputs = [p.communicate(timeout=180) for p in procs]
+            for rank, (p, (out_s, err_s)) in enumerate(zip(procs, outputs)):
+                self.assertEqual(p.returncode, 0, f"DDP rank {rank} failed:\nSTDOUT:\n{out_s}\nSTDERR:\n{err_s}")
+            self.assertTrue((out_dir / "metrics.json").is_file())
+            self.assertTrue((out_dir / "full_validation.json").is_file())
+            self.assertTrue((out_dir / "predictions.csv").is_file())
+            self.assertFalse(list(out_dir.glob(".eval_shard_r*.json")))
+            self.assertFalse((out_dir / ".swa_candidate.pt").exists())
+            with patch("src.reporting.comparison.plot_comparison_charts", return_value={}):
+                cmp_out = compare_and_rank([out_dir], root / "cmp_ddp")
+                self.assertEqual(cmp_out["completed_count"], 1)
+                self.assertEqual(cmp_out["incompatible_count"], 0)

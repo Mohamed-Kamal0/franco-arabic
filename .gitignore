@@ -39,3 +39,6 @@ Thumbs.db
 # Recoverable working-tree snapshot from the independent audit
 results/audit_backup/
 results/local_pilot/audit_cohort/
+
+# Large model files
+results/kaggle_epoch1/best_model.zip

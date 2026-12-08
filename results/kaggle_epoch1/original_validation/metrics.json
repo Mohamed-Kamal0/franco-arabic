@@ -1,0 +1,12 @@
+{
+  "rows": 128,
+  "char_edits": 262722,
+  "ref_chars": 265966,
+  "word_edits": 44823,
+  "ref_words": 44891,
+  "CER": 0.9878029522570554,
+  "WER": 0.9984852197545165,
+  "total_documents": 51652,
+  "complete": false,
+  "cleaned_validation_CER": 0.03362374737787282
+}

@@ -72,7 +72,14 @@ def setup_distributed(force_cpu: bool = False, amp: bool = True) -> DistContext:
         backend = "nccl" if os.name != "nt" else "gloo"
 
     if world_size > 1 and not dist.is_initialized():
-        dist.init_process_group(backend=backend, timeout=timedelta(hours=3))
+        init_kwargs: Dict[str, Any] = {"backend": backend, "timeout": timedelta(hours=3)}
+        if backend == "nccl" and device.type == "cuda":
+            try:
+                dist.init_process_group(**init_kwargs, device_id=device)
+            except TypeError:
+                dist.init_process_group(**init_kwargs)
+        else:
+            dist.init_process_group(**init_kwargs)
 
     # Automatically avoid slow/unstable FP16 on Pascal (P100 sm_60) unless user overrides, enable on Turing+ (T4/A100).
     use_amp = False

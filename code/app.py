@@ -26,6 +26,10 @@ st.set_page_config(page_title="Franco-to-Arabic Phonetic Transliterator", page_i
 
 def _discover_checkpoint() -> Path | None:
     import json
+    import os
+    env_ckpt = os.environ.get("FRANCO_CHECKPOINT")
+    if env_ckpt and Path(env_ckpt).is_file():
+        return Path(env_ckpt)
     root = Path(__file__).resolve().parent.parent
     selection = root / "results" / "leaderboard" / "comparison_summary.json"
     if selection.is_file():

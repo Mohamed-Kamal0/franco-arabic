@@ -13,7 +13,6 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 import numpy as np
 import torch
-from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import Dataset
 
 from ..utils.io import blake2b_64, sha256_file, sha256_json
@@ -192,10 +191,14 @@ def collate_transliteration(
     batch: Sequence[Tuple[List[int], List[int], List[int], List[int], float]]
 ) -> Dict[str, torch.Tensor]:
     src_ids, boundaries, groups, tgt_ids, weights = zip(*batch)
-    src_t = pad_sequence([torch.tensor(x, dtype=torch.long) for x in src_ids], batch_first=True, padding_value=PAD_ID)
-    bnd_t = pad_sequence([torch.tensor(x, dtype=torch.long) for x in boundaries], batch_first=True, padding_value=0)
-    grp_t = pad_sequence([torch.tensor(x, dtype=torch.long) for x in groups], batch_first=True, padding_value=0)
-    tgt_t = pad_sequence([torch.tensor(x, dtype=torch.long) for x in tgt_ids], batch_first=True, padding_value=PAD_ID)
+    def padded_tensor(rows, pad_id):
+        width = max(map(len, rows))
+        return torch.tensor([row + [pad_id] * (width - len(row)) for row in rows], dtype=torch.long)
+
+    src_t = padded_tensor(src_ids, PAD_ID)
+    bnd_t = padded_tensor(boundaries, 0)
+    grp_t = padded_tensor(groups, 0)
+    tgt_t = padded_tensor(tgt_ids, PAD_ID)
     w_t = torch.tensor(weights, dtype=torch.float32)
     return {
         "src_ids": src_t,

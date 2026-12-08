@@ -151,7 +151,7 @@ def stream_csv_rows(path: Path | str, require_target: bool = True) -> Iterator[T
                 continue
             ident = str(row.get(id_col, "") or "")
             src = row.get(src_col)
-            tgt = row.get(tgt_col) if (require_target and tgt_col) else ""
+            tgt = row.get(tgt_col) if tgt_col else ""
             if src is None:
                 src = ""
             if tgt is None:

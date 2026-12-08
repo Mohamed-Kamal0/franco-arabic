@@ -8,6 +8,7 @@ import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import torch
+from tqdm.auto import tqdm
 from torch import nn
 import torch.nn.functional as F
 from torch.nn.utils.rnn import pad_sequence
@@ -77,13 +78,45 @@ def beam_decode_batch(
 
     with torch.amp.autocast(device.type, enabled=(use_amp and device.type == "cuda"), dtype=amp_dtype):
         memory, src_pad_mask = model.encode(src_ids, src_bnds, src_grps)
-        mem_exp = memory.repeat_interleave(k, dim=0)
-        mask_exp = src_pad_mask.repeat_interleave(k, dim=0)
-        state = model.init_decoder_state(mem_exp, mask_exp)
 
     src_lens = (~src_pad_mask).sum(dim=1)
     limits = (src_lens.float() * max_len_ratio + 16.0).long().clamp(min=8, max=max_len_abs)
     max_steps = int(limits.max().item())
+
+    with torch.amp.autocast(device.type, enabled=(use_amp and device.type == "cuda"), dtype=amp_dtype):
+        mem_exp = memory if k == 1 else memory.repeat_interleave(k, dim=0)
+        mask_exp = src_pad_mask if k == 1 else src_pad_mask.repeat_interleave(k, dim=0)
+        try:
+            state = model.init_decoder_state(mem_exp, mask_exp, max_steps=max_steps + 2)
+        except TypeError:
+            state = model.init_decoder_state(mem_exp, mask_exp)
+
+    if k == 1:
+        ys_g = torch.full((batch, max_steps + 1), EOS_ID, dtype=torch.long, device=device)
+        ys_g[:, 0] = BOS_ID
+        finished_g = torch.zeros(batch, dtype=torch.bool, device=device)
+        prev_tok = ys_g[:, 0]
+        last_step = -1
+        for step in range(max_steps):
+            last_step = step
+            with torch.amp.autocast(device.type, enabled=(use_amp and device.type == "cuda"), dtype=amp_dtype):
+                logits, state = model.decode_step(prev_tok, step, state)
+            logits = logits.float()
+            logits[:, PAD_ID] = float("-inf")
+            logits[:, BOS_ID] = float("-inf")
+            logits[:, UNK_ID] = float("-inf")
+            forced_done = finished_g | (step >= (limits - 1))
+            if repetition_guard and step >= 24:
+                tail = ys_g[:, step - 7 : step + 1]
+                rep = (tail == ys_g[:, step - 15 : step - 7]).all(-1) & (tail == ys_g[:, step - 23 : step - 15]).all(-1)
+                forced_done = forced_done | rep
+            next_tok = torch.where(forced_done, EOS_ID, logits.argmax(dim=-1))
+            ys_g[:, step + 1] = next_tok
+            finished_g = finished_g | next_tok.eq(EOS_ID)
+            prev_tok = next_tok
+            if ((step & 7) == 7 or step == max_steps - 1) and finished_g.all():
+                break
+        return [tokenizer.decode_target(row) for row in ys_g[:, 1 : last_step + 2].tolist()]
 
     ys = torch.full((batch, k, 1), BOS_ID, dtype=torch.long, device=device)
     scores = torch.full((batch, k), float("-inf"), dtype=torch.float32, device=device)
@@ -133,7 +166,7 @@ def beam_decode_batch(
             [ys.gather(1, parent_beams.unsqueeze(-1).expand(-1, -1, ys.size(2))), next_tokens.unsqueeze(-1)],
             dim=-1,
         )
-        if finished.all():
+        if ((step & 7) == 7 or step == max_steps - 1) and finished.all():
             break
 
     # Decode top-1 or rerank top-K N-best hypotheses using phonetic consistency
@@ -267,7 +300,7 @@ def ensemble_beam_decode_batch(
             [ys.gather(1, parent_beams.unsqueeze(-1).expand(-1, -1, ys.size(2))), next_tokens.unsqueeze(-1)],
             dim=-1,
         )
-        if finished.all():
+        if ((step & 7) == 7 or step == max_steps - 1) and finished.all():
             break
 
     final_norm = scores / ((5.0 + lengths.clamp_min(1.0)) / 6.0).pow(length_penalty)
@@ -395,7 +428,7 @@ def translate_documents(
             mid = len(chunk_items) // 2
             return _run_chunk(chunk_items[:mid]) + _run_chunk(chunk_items[mid:])
 
-    for start in range(0, len(pending), max(1, batch_size)):
+    for start in tqdm(range(0, len(pending), max(1, batch_size)), desc=f"Decoding on {device}", mininterval=10):
         sub = pending[start : start + batch_size]
         preds = _run_chunk(sub)
         for (_, doc_i, slot_i, _), pred in zip(sub, preds):

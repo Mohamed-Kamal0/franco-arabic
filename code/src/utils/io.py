@@ -46,7 +46,7 @@ def atomic_write_text(path: Path | str, text: str) -> Path:
     return dest
 
 
-def atomic_write_json(path: Path | str, data: Any, indent: int = 2) -> Path:
+def atomic_write_json(path: Path | str, data: Any, indent: Optional[int] = 2) -> Path:
     return atomic_write_text(path, json.dumps(data, ensure_ascii=False, indent=indent) + "\n")
 
 
