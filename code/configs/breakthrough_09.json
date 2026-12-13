@@ -1,0 +1,218 @@
+{
+  "experiment_id": "breakthrough_cnn_original_09",
+  "model_name": "Breakthrough Conformer + Phonetic + WordPool + Multi-Scale CNN Transformer",
+  "arch_version": "3.0",
+  "data": {
+    "variant": "gold_silver",
+    "use_confidence_weights": true,
+    "tokenizer": "char",
+    "lowercase_source": false,
+    "ensure_target_acronyms": true,
+    "augment": true,
+    "augment_params": {
+      "word_swap_prob": 0.10,
+      "phonetic_sub_prob": 0.05,
+      "vowel_drop_prob": 0.04,
+      "clitic_jitter_prob": 0.10,
+      "case_jitter_prob": 0.14
+    }
+  },
+  "model": {
+    "arch": "char_phonetic_cnn_transformer",
+    "allow_warmstart_upgrade": true,
+    "d_model": 384,
+    "nhead": 8,
+    "enc_layers": 8,
+    "dec_layers": 6,
+    "ffn_dim": 1536,
+    "dropout": 0.1,
+    "activation": "swiglu",
+    "norm_type": "rmsnorm",
+    "use_rope": true,
+    "use_diagonal_bias": true,
+    "diag_bias_init": 0.25,
+    "ctc_weight": 0.12,
+    "use_phonetic_features": true,
+    "use_emission_prior": false,
+    "use_word_boundaries": true,
+    "use_cnn": true,
+    "cnn_kernels": [2, 3, 4, 5],
+    "use_word_pooling": true,
+    "use_conformer_conv": true,
+    "conformer_kernel": 7,
+    "init_gate_bias": -4.0
+  },
+  "training": {
+    "epochs": 4,
+    "lr": 0.00018,
+    "weight_decay": 0.01,
+    "scheduler": "cosine",
+    "warmup_ratio": 0.06,
+    "min_lr_ratio": 0.05,
+    "label_smoothing": 0.04,
+    "rdrop_alpha": 0.5,
+    "rdrop_prob": 0.5,
+    "scheduled_sampling_prob": 0.10,
+    "focal_gamma": 0.0,
+    "grad_clip": 1.0,
+    "max_batch_size": 64,
+    "max_tokens": 12288,
+    "grad_accum": 2,
+    "patience": 4,
+    "ema_decay": 0.999,
+    "curriculum": false,
+    "checkpoint_every_steps": 500,
+    "keep_top_k": 6,
+    "checkpoint_averaging": true,
+    "gold_finetune_epochs": 3,
+    "gold_finetune_max_rows": 850000,
+    "gold_finetune_lr": 7e-05,
+    "gold_finetune_label_smoothing": 0.015,
+    "gold_finetune_rdrop_alpha": 0.8,
+    "gold_finetune_focal_gamma": 0.25,
+    "gold_finetune_scheduled_sampling_prob": 0.15,
+    "warmstart_base_lr_mult": 0.35,
+    "warmstart_new_lr_mult": 3.0,
+    "selection_docs": 1024,
+    "checkpoint_decoder": "autoregressive",
+    "eval_batch_size": 192,
+    "eval_beam_size": 1,
+    "final_beam_size": 5,
+    "length_penalty": 0.6,
+    "mbr_tau": 1.0,
+    "tune_decoding_on_val": true,
+    "compare_ctc_decoding": true,
+    "phonetic_rerank_weight": 0.0,
+    "num_workers": 2,
+    "final_eval_reserve_seconds": 8400,
+    "seed": 42
+  },
+  "modes": {
+    "smoke": {
+      "data": {
+        "max_rows": 512
+      },
+      "model": {
+        "allow_warmstart_upgrade": false,
+        "d_model": 64,
+        "nhead": 4,
+        "enc_layers": 2,
+        "dec_layers": 2,
+        "ffn_dim": 192,
+        "init_gate_bias": 0.0
+      },
+      "training": {
+        "epochs": 2,
+        "gold_finetune_epochs": 1,
+        "max_batch_size": 32,
+        "max_tokens": 2048,
+        "grad_accum": 1,
+        "ema_decay": 0.0,
+        "rdrop_alpha": 0.3,
+        "rdrop_prob": 1.0,
+        "scheduled_sampling_prob": 0.15,
+        "gold_finetune_rdrop_alpha": 0.4,
+        "gold_finetune_focal_gamma": 0.5,
+        "eval_max_rows": 16,
+        "final_beam_size": 3,
+        "tune_decoding_on_val": true
+      }
+    },
+    "breakthrough_finetune": {
+      "data": {
+        "max_rows": 1250000
+      }
+    },
+    "finetune": {
+      "data": {
+        "max_rows": 1250000
+      }
+    },
+    "short_finetune": {
+      "data": {
+        "max_rows": 300000,
+        "augment": false,
+        "variant": "gold"
+      },
+      "training": {
+        "epochs": 2,
+        "lr": 6e-05,
+        "warmup_ratio": 0.04,
+        "rdrop_alpha": 0.6,
+        "rdrop_prob": 0.5,
+        "scheduled_sampling_prob": 0.12,
+        "focal_gamma": 0.5,
+        "gold_finetune_epochs": 0,
+        "selection_docs": 1024,
+        "checkpoint_decoder": "autoregressive",
+        "eval_batch_size": 192,
+        "final_beam_size": 5,
+        "mbr_tau": 1.0,
+        "tune_decoding_on_val": true,
+        "compare_ctc_decoding": false,
+        "checkpoint_averaging": true,
+        "checkpoint_every_steps": 250
+      }
+    },
+    "breakthrough_scratch": {
+      "experiment_id": "breakthrough_512_original_09",
+      "model": {
+        "allow_warmstart_upgrade": false,
+        "d_model": 512,
+        "nhead": 8,
+        "enc_layers": 8,
+        "dec_layers": 6,
+        "ffn_dim": 2048,
+        "init_gate_bias": 0.0
+      },
+      "training": {
+        "epochs": 16,
+        "lr": 0.00045,
+        "max_tokens": 12288,
+        "grad_accum": 2,
+        "rdrop_alpha": 0.4,
+        "rdrop_prob": 0.5,
+        "scheduled_sampling_prob": 0.10,
+        "gold_finetune_epochs": 4,
+        "gold_finetune_lr": 6e-05,
+        "gold_finetune_rdrop_alpha": 0.8,
+        "gold_finetune_focal_gamma": 0.5,
+        "gold_finetune_scheduled_sampling_prob": 0.15
+      }
+    },
+    "one_session": {
+      "model": {
+        "allow_warmstart_upgrade": false,
+        "init_gate_bias": 0.0
+      },
+      "data": {
+        "max_rows": 1000000
+      },
+      "training": {
+        "epochs": 8,
+        "lr": 0.00045,
+        "gold_finetune_epochs": 2,
+        "selection_docs": 1024,
+        "eval_batch_size": 192,
+        "final_beam_size": 5,
+        "mbr_tau": 1.0
+      }
+    },
+    "recommended": {
+      "model": {
+        "allow_warmstart_upgrade": false,
+        "d_model": 512,
+        "nhead": 8,
+        "enc_layers": 8,
+        "dec_layers": 6,
+        "ffn_dim": 2048,
+        "init_gate_bias": 0.0
+      },
+      "training": {
+        "epochs": 16,
+        "lr": 0.00045,
+        "gold_finetune_epochs": 4
+      }
+    }
+  }
+}

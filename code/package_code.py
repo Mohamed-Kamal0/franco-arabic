@@ -10,8 +10,9 @@ import zipfile
 CODE_ROOT = Path(__file__).resolve().parent
 PROJECT_ROOT = CODE_ROOT.parent
 
-EXCLUDED_DIR_NAMES = {"__pycache__", ".pytest_cache", ".mypy_cache", "_pdf_assets", ".git"}
+EXCLUDED_DIR_NAMES = {"__pycache__", ".pytest_cache", ".mypy_cache", "_pdf_assets", ".git", "notebooks"}
 EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".pt", ".parquet", ".zip", ".log"}
+EXCLUDED_FILES = {"SHA256SUMS.json", "historical_results.json"}
 
 
 def collect_code_files(code_root: Path) -> list[Path]:
@@ -22,7 +23,7 @@ def collect_code_files(code_root: Path) -> list[Path]:
         rel_parts = p.relative_to(code_root).parts
         if any(part in EXCLUDED_DIR_NAMES for part in rel_parts):
             continue
-        if p.suffix.lower() in EXCLUDED_SUFFIXES:
+        if p.name in EXCLUDED_FILES or p.suffix.lower() in EXCLUDED_SUFFIXES:
             continue
         files.append(p)
     return files

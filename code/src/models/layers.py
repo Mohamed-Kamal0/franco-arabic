@@ -252,6 +252,42 @@ class MultiHeadAttention(nn.Module):
         return self.o_proj(out), out_kv
 
 
+class ConformerConvModule(nn.Module):
+    """Conformer-style depthwise separable Conv1D module with GLU gating and padding isolation."""
+
+    def __init__(
+        self,
+        d_model: int,
+        kernel_size: int = 7,
+        dropout: float = 0.1,
+        zero_init: bool = False,
+    ) -> None:
+        super().__init__()
+        k = int(kernel_size)
+        if k % 2 == 0:
+            k += 1
+        self.norm = RMSNorm(d_model)
+        self.pw1 = nn.Linear(d_model, 2 * d_model, bias=False)
+        self.dw_conv = nn.Conv1d(d_model, d_model, kernel_size=k, padding=k // 2, groups=d_model, bias=False)
+        self.conv_norm = RMSNorm(d_model)
+        self.pw2 = nn.Linear(d_model, d_model, bias=False)
+        self.drop = nn.Dropout(dropout)
+        self.res_scale = nn.Parameter(torch.zeros(()) if zero_init else torch.ones(()))
+
+    def forward(self, x: torch.Tensor, pad_mask: Optional[torch.Tensor] = None) -> torch.Tensor:
+        valid = (
+            (~pad_mask).unsqueeze(-1).to(x.dtype)
+            if pad_mask is not None
+            else torch.ones((*x.shape[:2], 1), device=x.device, dtype=x.dtype)
+        )
+        gate, up = self.pw1(self.norm(x)).chunk(2, dim=-1)
+        h = (F.silu(gate) * up) * valid
+        h = self.dw_conv(h.transpose(1, 2)).transpose(1, 2)
+        h = F.silu(self.conv_norm(h))
+        h = self.pw2(self.drop(h))
+        return x + self.res_scale.to(x.dtype) * self.drop(h) * valid
+
+
 class PreNormEncoderLayer(nn.Module):
     def __init__(
         self,
@@ -264,11 +300,20 @@ class PreNormEncoderLayer(nn.Module):
         norm_type: str = "rmsnorm",
         use_rope: bool = True,
         max_len: int = 1024,
+        use_conformer_conv: bool = False,
+        conformer_kernel: int = 7,
+        conformer_zero_init: bool = False,
+        zero_init_residual: bool = False,
     ) -> None:
         super().__init__()
         self.norm1 = make_norm(d_model, norm_type)
         self.self_attn = MultiHeadAttention(d_model, nhead, dropout=dropout, use_rope=use_rope, max_len=max_len)
         self.drop1 = nn.Dropout(dropout)
+        self.conv_module = (
+            ConformerConvModule(d_model, kernel_size=conformer_kernel, dropout=dropout, zero_init=conformer_zero_init)
+            if use_conformer_conv
+            else None
+        )
         self.norm2 = make_norm(d_model, norm_type)
         self.ffn = (
             SwiGLUFeedForward(d_model, ffn_dim, dropout)
@@ -276,11 +321,30 @@ class PreNormEncoderLayer(nn.Module):
             else GELUFeedForward(d_model, ffn_dim, dropout)
         )
         self.drop2 = nn.Dropout(dropout)
+        if zero_init_residual:
+            self.attn_scale: Optional[nn.Parameter] = nn.Parameter(torch.zeros(()))
+            self.ffn_scale: Optional[nn.Parameter] = nn.Parameter(torch.zeros(()))
+        else:
+            self.attn_scale = None
+            self.ffn_scale = None
 
-    def forward(self, x: torch.Tensor, src_bias: Optional[torch.Tensor] = None) -> torch.Tensor:
+    def forward(
+        self,
+        x: torch.Tensor,
+        src_bias: Optional[torch.Tensor] = None,
+        src_pad_mask: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
         attn_out, _ = self.self_attn(self.norm1(x), attn_bias=src_bias)
-        x = x + self.drop1(attn_out)
-        x = x + self.drop2(self.ffn(self.norm2(x)))
+        attn_delta = self.drop1(attn_out)
+        if self.attn_scale is not None:
+            attn_delta = self.attn_scale.to(x.dtype) * attn_delta
+        x = x + attn_delta
+        if self.conv_module is not None:
+            x = self.conv_module(x, src_pad_mask)
+        ffn_delta = self.drop2(self.ffn(self.norm2(x)))
+        if self.ffn_scale is not None:
+            ffn_delta = self.ffn_scale.to(x.dtype) * ffn_delta
+        x = x + ffn_delta
         return x
 
 
@@ -352,12 +416,14 @@ class PreNormDecoderLayer(nn.Module):
 class GatedFeatureFusion(nn.Module):
     """Learned sigmoid-gated residual fusion between character embeddings and auxiliary phonetic features."""
 
-    def __init__(self, d_model: int, feat_dim: int, dropout: float = 0.1) -> None:
+    def __init__(self, d_model: int, feat_dim: int, dropout: float = 0.1, init_gate_bias: float = 0.0) -> None:
         super().__init__()
         self.proj = nn.Linear(feat_dim, d_model)
         self.norm = RMSNorm(d_model)
         self.gate = nn.Linear(2 * d_model, d_model)
         self.drop = nn.Dropout(dropout)
+        if init_gate_bias != 0.0:
+            nn.init.constant_(self.gate.bias, float(init_gate_bias))
 
     def forward(self, base: torch.Tensor, aux_feats: torch.Tensor, pad_mask: torch.Tensor) -> torch.Tensor:
         valid = (~pad_mask).unsqueeze(-1).to(base.dtype)
@@ -406,11 +472,13 @@ class MultiScaleConvFrontend(nn.Module):
 class CharacterToWordPooling(nn.Module):
     """Open-vocabulary hierarchical character-to-word context pooling with gated residual fusion."""
 
-    def __init__(self, d_model: int, dropout: float = 0.1) -> None:
+    def __init__(self, d_model: int, dropout: float = 0.1, init_gate_bias: float = 0.0) -> None:
         super().__init__()
         self.word_proj = nn.Linear(d_model, d_model)
         self.gate = nn.Linear(2 * d_model, d_model)
         self.drop = nn.Dropout(dropout)
+        if init_gate_bias != 0.0:
+            nn.init.constant_(self.gate.bias, float(init_gate_bias))
 
     def forward(self, x: torch.Tensor, word_groups: torch.Tensor) -> torch.Tensor:
         # word_groups: [B, S] with 0 for non-word/pad/BOS/EOS and 1..W for word spans

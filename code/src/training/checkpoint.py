@@ -28,6 +28,7 @@ def verify_checkpoint_compatibility(
     dataset_fingerprint: str,
     split_fingerprint: str,
     model_config: Dict[str, Any],
+    allow_arch_upgrade: bool = False,
 ) -> None:
     ckpt_dfp = ckpt.get("dataset_fingerprint")
     ckpt_sfp = ckpt.get("split_fingerprint")
@@ -40,10 +41,73 @@ def verify_checkpoint_compatibility(
         raise ValueError(
             f"Checkpoint split fingerprint mismatch! Checkpoint={ckpt_sfp}, Current={split_fingerprint}."
         )
-    saved_arch = ckpt.get("model_config", {}).get("arch")
+    saved_cfg = ckpt.get("model_config", {})
+    saved_arch = saved_cfg.get("arch")
     cur_arch = model_config.get("arch")
-    if saved_arch and cur_arch and saved_arch != cur_arch:
+    if allow_arch_upgrade:
+        for dim_key in ("d_model", "nhead", "ffn_dim", "dec_layers"):
+            if saved_cfg.get(dim_key) != model_config.get(dim_key):
+                raise ValueError(
+                    f"Warm-start upgrade requires matching {dim_key}: saved={saved_cfg.get(dim_key)}, current={model_config.get(dim_key)}"
+                )
+        if int(model_config.get("enc_layers", 0)) < int(saved_cfg.get("enc_layers", 0)):
+            raise ValueError("Warm-start upgrade cannot shrink enc_layers.")
+    elif saved_arch and cur_arch and saved_arch != cur_arch:
         raise ValueError(f"Checkpoint architecture {saved_arch!r} does not match current {cur_arch!r}.")
+
+
+def load_warmstart_weights(
+    model: nn.Module,
+    ckpt_state: Dict[str, torch.Tensor],
+    old_tokenizer: CharacterTokenizer,
+    new_tokenizer: CharacterTokenizer,
+) -> Dict[str, int]:
+    """Load compatible parent weights into an upgraded model, preserving embeddings and zero-init extensions."""
+    target_sd = model.state_dict()
+    copied = 0
+    vocab_resized = 0
+    src_emb = ckpt_state.get("src_emb.weight")
+    tgt_emb = ckpt_state.get("tgt_emb.weight")
+    tgt_norm = float(tgt_emb[4:].norm(dim=-1).mean().item()) if tgt_emb is not None and tgt_emb.size(0) > 4 else 0.05
+
+    with torch.no_grad():
+        for name, dst_tensor in target_sd.items():
+            if name not in ckpt_state:
+                continue
+            src_tensor = ckpt_state[name]
+            if src_tensor.shape == dst_tensor.shape:
+                dst_tensor.copy_(src_tensor)
+                copied += 1
+            elif name in ("tgt_emb.weight", "out_proj.weight", "ctc_head.weight") and src_tensor.ndim == 2 and src_tensor.size(1) == dst_tensor.size(1):
+                # Map existing target tokens by symbol so expanded vocab preserves exact weights
+                for old_idx, tok_str in enumerate(old_tokenizer.tgt_tokens):
+                    new_idx = new_tokenizer.tgt_to_id.get(tok_str)
+                    if new_idx is not None:
+                        dst_tensor[new_idx].copy_(src_tensor[old_idx])
+                if name == "tgt_emb.weight" and src_emb is not None:
+                    for new_idx, tok_str in enumerate(new_tokenizer.tgt_tokens):
+                        if tok_str not in old_tokenizer.tgt_to_id and tok_str in new_tokenizer.src_to_id:
+                            s_vec = src_emb[new_tokenizer.src_to_id[tok_str]].float()
+                            s_norm = float(s_vec.norm().item())
+                            if s_norm > 1e-6:
+                                dst_tensor[new_idx].copy_((s_vec * (tgt_norm / s_norm)).to(dst_tensor.dtype))
+                elif name == "ctc_head.weight":
+                    for new_idx, tok_str in enumerate(new_tokenizer.tgt_tokens):
+                        if tok_str not in old_tokenizer.tgt_to_id:
+                            dst_tensor[new_idx].zero_()
+                vocab_resized += 1
+            elif name == "ctc_head.bias" and src_tensor.ndim == 1:
+                dst_tensor.fill_(-10.0)
+                for old_idx, tok_str in enumerate(old_tokenizer.tgt_tokens):
+                    new_idx = new_tokenizer.tgt_to_id.get(tok_str)
+                    if new_idx is not None:
+                        dst_tensor[new_idx].copy_(src_tensor[old_idx])
+                vocab_resized += 1
+
+    # Re-tie out_proj to tgt_emb if tied
+    if hasattr(model, "out_proj") and hasattr(model, "tgt_emb"):
+        model.out_proj.weight = model.tgt_emb.weight
+    return {"copied_tensors": copied, "vocab_resized": vocab_resized, "total_tensors": len(target_sd)}
 
 
 def save_training_checkpoint(

@@ -117,6 +117,7 @@ class CharacterTokenizer:
         *,
         min_freq: int = 2,
         lowercase_source: bool = False,
+        ensure_target_tokens: Sequence[str] = (),
     ) -> "CharacterTokenizer":
         src_counts: Counter = Counter()
         tgt_counts: Counter = Counter()
@@ -137,8 +138,27 @@ class CharacterTokenizer:
         # Guarantee space, digits, and core Arabic alphabet if min_freq is high on tiny smoke datasets
         if len(learned_tgt) < 20:
             learned_tgt = {c for c in tgt_counts if c not in SPECIAL_TOKENS}
+        for tok in ensure_target_tokens:
+            if tok and tok not in SPECIAL_TOKENS:
+                learned_tgt.add(tok)
         tgt_vocab = SPECIAL_TOKENS + sorted(learned_tgt)
         return cls(src_vocab, tgt_vocab, lowercase_source=lowercase_source, kind="char")
+
+    def with_extra_target_tokens(self, extra_tokens: Sequence[str]) -> Tuple["CharacterTokenizer", List[str]]:
+        """Return a new tokenizer appending missing target tokens while preserving all existing token IDs."""
+        existing = set(self.tgt_tokens)
+        added = [t for t in extra_tokens if t and t not in existing and t not in SPECIAL_TOKENS]
+        if not added:
+            return self, []
+        if self.kind == "bpe":
+            raise ValueError("Cannot append character tokens to a BPE target vocabulary.")
+        new_tok = CharacterTokenizer(
+            self.src_tokens,
+            self.tgt_tokens + added,
+            lowercase_source=self.lowercase_source,
+            kind=self.kind,
+        )
+        return new_tok, added
 
     def prepare_source_text(self, text: str) -> str:
         return normalize_source(text, lowercase=self.lowercase_source)[0]

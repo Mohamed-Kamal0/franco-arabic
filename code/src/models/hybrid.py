@@ -97,6 +97,7 @@ class HybridCNNTransformerSeq2Seq(CharacterTransformerSeq2Seq):
         self.use_word_boundaries = bool(config.get("use_word_boundaries", self.use_phonetic_features))
         self.use_cnn = bool(config.get("use_cnn", True))
         self.use_word_pooling = bool(config.get("use_word_pooling", False))
+        init_gate_bias = float(config.get("init_gate_bias", 0.0))
 
         if self.use_phonetic_features:
             luts = _build_phonetic_luts(tokenizer)
@@ -130,14 +131,14 @@ class HybridCNNTransformerSeq2Seq(CharacterTransformerSeq2Seq):
                     nn.init.normal_(emb.weight, std=sub_dim ** -0.5)
                     with torch.no_grad():
                         emb.weight[0].zero_()
-            self.phonetic_fusion = GatedFeatureFusion(d, feat_dim, dropout=dropout)
+            self.phonetic_fusion = GatedFeatureFusion(d, feat_dim, dropout=dropout, init_gate_bias=init_gate_bias)
         elif self.use_word_boundaries:
             sub_dim = max(16, d // 4)
             self.boundary_emb = nn.Embedding(NUM_BOUNDARY_TYPES, sub_dim, padding_idx=0)
             nn.init.normal_(self.boundary_emb.weight, std=sub_dim ** -0.5)
             with torch.no_grad():
                 self.boundary_emb.weight[0].zero_()
-            self.phonetic_fusion = GatedFeatureFusion(d, sub_dim, dropout=dropout)
+            self.phonetic_fusion = GatedFeatureFusion(d, sub_dim, dropout=dropout, init_gate_bias=init_gate_bias)
         else:
             self.boundary_emb = None
             self.phonetic_fusion = None
@@ -147,7 +148,7 @@ class HybridCNNTransformerSeq2Seq(CharacterTransformerSeq2Seq):
             self.cnn_frontend = MultiScaleConvFrontend(d, kernels=kernels, dropout=dropout)
 
         if self.use_word_pooling:
-            self.word_pool = CharacterToWordPooling(d, dropout=dropout)
+            self.word_pool = CharacterToWordPooling(d, dropout=dropout, init_gate_bias=init_gate_bias)
 
     @torch.no_grad()
     def load_emission_prior(self, stats, tokenizer):

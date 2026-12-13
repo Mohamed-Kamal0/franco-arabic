@@ -56,6 +56,7 @@ from .checkpoint import (
     atomic_torch_save,
     average_state_dicts,
     load_portable_model,
+    load_warmstart_weights,
     save_portable_model,
     save_training_checkpoint,
     verify_checkpoint_compatibility,
@@ -181,6 +182,7 @@ def _evaluate_model_on_panel(
     length_penalty: float = 0.6,
     phonetic_rerank_weight: float = 0.0,
     phonetic_model: Optional[StatisticalPhoneticModel] = None,
+    mbr_tau: float = 0.0,
     with_edit_rates: bool = True,
     strategy: str = "autoregressive",
     use_amp: bool = False,
@@ -199,6 +201,7 @@ def _evaluate_model_on_panel(
         length_penalty=length_penalty,
         phonetic_rerank_weight=phonetic_rerank_weight,
         phonetic_model=phonetic_model,
+        mbr_tau=mbr_tau,
         use_amp=use_amp,
         amp_dtype=amp_dtype,
     )
@@ -234,6 +237,7 @@ def _evaluate_model_distributed(
     length_penalty: float = 0.6,
     phonetic_rerank_weight: float = 0.0,
     phonetic_model: Optional[StatisticalPhoneticModel] = None,
+    mbr_tau: float = 0.0,
     with_edit_rates: bool = True,
     strategy: str = "autoregressive",
     chunk_docs: int = 4096,
@@ -250,6 +254,7 @@ def _evaluate_model_distributed(
             length_penalty=length_penalty,
             phonetic_rerank_weight=phonetic_rerank_weight,
             phonetic_model=phonetic_model,
+            mbr_tau=mbr_tau,
             with_edit_rates=with_edit_rates,
             strategy=strategy,
             use_amp=ctx.use_amp,
@@ -277,6 +282,7 @@ def _evaluate_model_distributed(
                 length_penalty=length_penalty,
                 phonetic_rerank_weight=phonetic_rerank_weight,
                 phonetic_model=phonetic_model,
+                mbr_tau=mbr_tau,
                 use_amp=ctx.use_amp,
                 amp_dtype=ctx.amp_dtype,
             )
@@ -365,13 +371,28 @@ def _run_training_stage(
     history: List[Dict[str, Any]],
     best_val_cer: float,
     label_smoothing_override: Optional[float] = None,
+    rdrop_alpha_override: Optional[float] = None,
+    focal_gamma_override: Optional[float] = None,
+    scheduled_sampling_override: Optional[float] = None,
     final_eval_reserve_sec: float = 7800.0,
     planned_stage2_epochs: int = 0,
     first_epoch_scale: float = 1.0,
+    new_param_names: Optional[set[str]] = None,
 ) -> Tuple[float, int]:
     """Execute one training stage (Stage 1 broad or Stage 2 Gold fine-tuning) with mid-epoch checkpoint/resume."""
+    base_lr_mult = float(tcfg.get("warmstart_base_lr_mult", 0.35)) if (new_param_names and stage_name == "stage1") else 1.0
+    new_lr_mult = float(tcfg.get("warmstart_new_lr_mult", 3.0)) if (new_param_names and stage_name == "stage1") else 1.0
+    if new_param_names and (base_lr_mult != 1.0 or new_lr_mult != 1.0):
+        base_params = [p for n, p in model.named_parameters() if n not in new_param_names]
+        new_params = [p for n, p in model.named_parameters() if n in new_param_names]
+        param_groups = [
+            {"params": base_params, "lr": lr * base_lr_mult},
+            {"params": new_params, "lr": lr * new_lr_mult},
+        ]
+    else:
+        param_groups = list(model.parameters())
     optimizer = torch.optim.AdamW(
-        model.parameters(),
+        param_groups,
         lr=lr,
         betas=(0.9, 0.98),
         eps=1e-8,
@@ -387,6 +408,15 @@ def _run_training_stage(
     grad_clip = float(tcfg.get("grad_clip", 1.0))
     patience = int(tcfg.get("patience", 5))
     ema_decay = float(tcfg.get("ema_decay", 0.0))
+    rdrop_alpha = float(tcfg.get("rdrop_alpha", 0.0) if rdrop_alpha_override is None else rdrop_alpha_override)
+    rdrop_prob = float(tcfg.get("rdrop_prob", 1.0))
+    focal_gamma = float(tcfg.get("focal_gamma", 0.0) if focal_gamma_override is None else focal_gamma_override)
+    sched_samp_prob = float(
+        tcfg.get("scheduled_sampling_prob", 0.0)
+        if scheduled_sampling_override is None
+        else scheduled_sampling_override
+    )
+    rng_aug = random.Random(seed + ctx.rank * 131 + (17 if stage_name == "stage1" else 97))
     ckpt_every = int(tcfg.get("checkpoint_every_steps", 500))
     num_workers = 0 if os.name == "nt" else int(tcfg.get("num_workers", 0))
 
@@ -554,14 +584,38 @@ def _run_training_stage(
             do_step = (cur % grad_accum == 0) or (cur == len(rank_batches))
             sync_ctx = ddp_model.no_sync() if (ctx.world_size > 1 and not do_step) else nullcontext()
 
+            tgt_in_used = tgt_in
+            if sched_samp_prob > 0.0 and tgt_in.size(1) > 2:
+                ramp = min(1.0, (ep + cur / max(len(rank_batches), 1)) / max(0.5, float(epochs) * 0.6))
+                p_ss = sched_samp_prob * ramp
+                if p_ss > 0.0:
+                    with torch.no_grad():
+                        with torch.amp.autocast(
+                            ctx.device.type, enabled=(ctx.use_amp and ctx.device.type == "cuda"), dtype=ctx.amp_dtype
+                        ):
+                            logits_tf = model(src_ids, tgt_in, src_bnds, src_grps, return_ctc=False)
+                        pred_tok = logits_tf.argmax(dim=-1)
+                        # Never inject PAD/BOS/UNK into decoder history
+                        bad_tok = pred_tok.eq(PAD_ID) | pred_tok.eq(BOS_ID) | pred_tok.eq(EOS_ID) | pred_tok.eq(3)
+                        pred_safe = torch.where(bad_tok, tgt_in[:, : pred_tok.size(1)], pred_tok)
+                        ss_mask = (
+                            (torch.rand_like(tgt_in[:, 1:], dtype=torch.float32) < p_ss)
+                            & tgt_in[:, 1:].ne(PAD_ID)
+                            & tgt_in[:, 1:].ne(EOS_ID)
+                        )
+                        tgt_in_used = tgt_in.clone()
+                        tgt_in_used[:, 1:] = torch.where(ss_mask, pred_safe[:, :-1], tgt_in[:, 1:])
+
+            do_rdrop = rdrop_alpha > 0.0 and (rdrop_prob >= 1.0 or rng_aug.random() < rdrop_prob)
+
             with sync_ctx:
                 with torch.amp.autocast(
                     ctx.device.type, enabled=(ctx.use_amp and ctx.device.type == "cuda"), dtype=ctx.amp_dtype
                 ):
                     if ctc_weight > 0.0 and getattr(model, "ctc_head", None) is not None:
-                        logits, ctc_logits = ddp_model(src_ids, tgt_in, src_bnds, src_grps, return_ctc=True)
+                        logits, ctc_logits = ddp_model(src_ids, tgt_in_used, src_bnds, src_grps, return_ctc=True)
                     else:
-                        logits = ddp_model(src_ids, tgt_in, src_bnds, src_grps, return_ctc=False)
+                        logits = ddp_model(src_ids, tgt_in_used, src_bnds, src_grps, return_ctc=False)
                         ctc_logits = None
 
                     per_tok = F.cross_entropy(
@@ -571,6 +625,12 @@ def _run_training_stage(
                         reduction="none",
                         label_smoothing=label_smoothing,
                     ).view_as(tgt_out)
+
+                    if focal_gamma > 0.0:
+                        with torch.no_grad():
+                            pt = F.softmax(logits.detach().float(), dim=-1).gather(-1, tgt_out.unsqueeze(-1)).squeeze(-1).clamp(1e-4, 1.0)
+                            focal_w = (1.0 - pt).pow(focal_gamma).to(per_tok.dtype)
+                        per_tok = per_tok * focal_w
 
                     valid_mask = tgt_out.ne(PAD_ID).float() * weights[:, None]
                     weighted_sum = (per_tok * weights[:, None]).sum()
@@ -582,6 +642,36 @@ def _run_training_stage(
                     if ctc_logits is not None:
                         ctc_losses = _compute_aux_ctc_loss(ctc_logits, src_ids, tgt_ids)
                         total_loss = total_loss + ctc_weight * (ctc_losses * weights).sum() / max_tokens
+
+                    if do_rdrop:
+                        if ctc_weight > 0.0 and getattr(model, "ctc_head", None) is not None:
+                            logits2, ctc_logits2 = ddp_model(src_ids, tgt_in_used, src_bnds, src_grps, return_ctc=True)
+                        else:
+                            logits2 = ddp_model(src_ids, tgt_in_used, src_bnds, src_grps, return_ctc=False)
+                            ctc_logits2 = None
+                        per_tok2 = F.cross_entropy(
+                            logits2.reshape(-1, logits2.size(-1)),
+                            tgt_out.reshape(-1),
+                            ignore_index=PAD_ID,
+                            reduction="none",
+                            label_smoothing=label_smoothing,
+                        ).view_as(tgt_out)
+                        if focal_gamma > 0.0:
+                            with torch.no_grad():
+                                pt2 = F.softmax(logits2.detach().float(), dim=-1).gather(-1, tgt_out.unsqueeze(-1)).squeeze(-1).clamp(1e-4, 1.0)
+                                per_tok2 = per_tok2 * (1.0 - pt2).pow(focal_gamma).to(per_tok2.dtype)
+                        weighted_sum2 = (per_tok2 * weights[:, None]).sum()
+                        scaled_ce2 = weighted_sum2 / float(max_tokens)
+                        loss2 = scaled_ce2
+                        if ctc_logits2 is not None:
+                            ctc_losses2 = _compute_aux_ctc_loss(ctc_logits2, src_ids, tgt_ids)
+                            loss2 = loss2 + ctc_weight * (ctc_losses2 * weights).sum() / max_tokens
+                        lp1 = F.log_softmax(logits.float(), dim=-1)
+                        lp2 = F.log_softmax(logits2.float(), dim=-1)
+                        kl = 0.5 * ((lp1.exp() * (lp1 - lp2)).sum(dim=-1) + (lp2.exp() * (lp2 - lp1)).sum(dim=-1))
+                        kl_loss = (kl * valid_mask).sum() / float(max_tokens)
+                        total_loss = 0.5 * (total_loss + loss2) + rdrop_alpha * kl_loss
+                        weighted_sum = 0.5 * (weighted_sum + weighted_sum2)
                 scaler.scale(total_loss).backward()
 
             accum_denom += batch_tok_w.detach()
@@ -742,7 +832,7 @@ def run_experiment(
     tcfg = cfg["training"]
     experiment_id = str(cfg.get("experiment_id", mcfg.get("arch", "experiment")))
 
-    if mode in ("finetune", "short_finetune") and not (resume or init_from_checkpoint):
+    if mode in ("finetune", "short_finetune", "breakthrough_finetune") and not (resume or init_from_checkpoint):
         raise ValueError(f"Mode {mode!r} requires an existing best_model.pt (--init-from or --resume).")
     ctx = setup_distributed(force_cpu=force_cpu, amp=True)
     tcfg["data_config"] = dict(dcfg)
@@ -793,6 +883,8 @@ def run_experiment(
         latest_ckpt_path = out / "latest_checkpoint.pt"
         resume_state: Optional[Dict[str, Any]] = None
         init_payload: Optional[Dict[str, Any]] = None
+        parent_tokenizer: Optional[CharacterTokenizer] = None
+        allow_upgrade = bool(mcfg.get("allow_warmstart_upgrade", False))
         if resume and not latest_ckpt_path.is_file():
             raise FileNotFoundError(f"Resume needs the saved run folder containing {latest_ckpt_path.name}")
         if not resume and any((out / name).exists() for name in ("best_model.pt", "latest_checkpoint.pt", "top_k_checkpoints")):
@@ -804,9 +896,13 @@ def run_experiment(
                 dataset_fingerprint=dataset_fp,
                 split_fingerprint=split_fp,
                 model_config=mcfg,
+                allow_arch_upgrade=allow_upgrade,
             )
             previous = resume_state.get("training_config", {})
-            if resume_state.get("experiment_id") != experiment_id or resume_state.get("model_config") != mcfg:
+            saved_mcfg = dict(resume_state.get("model_config", {}))
+            cur_mcfg_cmp = {k: v for k, v in mcfg.items() if k not in {"base_enc_layers", "conformer_zero_init"}}
+            saved_mcfg_cmp = {k: v for k, v in saved_mcfg.items() if k not in {"base_enc_layers", "conformer_zero_init"}}
+            if resume_state.get("experiment_id") != experiment_id or (saved_mcfg_cmp != cur_mcfg_cmp and not allow_upgrade):
                 raise ValueError("Resume experiment or model configuration mismatch")
             for key in set(tcfg) | set(previous):
                 if key not in {"epochs", "checkpoint_every_steps", "patience", "num_workers", "eval_batch_size"} and previous.get(key) != tcfg.get(key):
@@ -829,11 +925,27 @@ def run_experiment(
                     dataset_fingerprint=parent_dfp,
                     split_fingerprint="",
                     model_config=mcfg,
+                    allow_arch_upgrade=allow_upgrade,
                 )
                 if ctx.is_main:
                     print(
                         f"Initialized weights from parent cleaned dataset checkpoint ({parent_dfp[:16]}) "
                         f"for evaluation policy '{verified['split_manifest'].get('evaluation_reference_policy')}'.",
+                        flush=True,
+                    )
+            elif allow_upgrade:
+                verify_checkpoint_compatibility(
+                    init_payload,
+                    dataset_fingerprint="",
+                    split_fingerprint="",
+                    model_config=mcfg,
+                    allow_arch_upgrade=True,
+                )
+                if ctx.is_main:
+                    print(
+                        f"[upgrade] Warm-starting weights from cross-version checkpoint "
+                        f"(ckpt_dfp={str(init_payload.get('dataset_fingerprint'))[:16]} -> cur_dfp={dataset_fp[:16]}) "
+                        f"for policy '{verified['split_manifest'].get('evaluation_reference_policy')}'.",
                         flush=True,
                     )
             else:
@@ -842,11 +954,33 @@ def run_experiment(
                     dataset_fingerprint=dataset_fp,
                     split_fingerprint=split_fp,
                     model_config=mcfg,
+                    allow_arch_upgrade=allow_upgrade,
                 )
-            tokenizer = CharacterTokenizer.from_dict(init_payload["tokenizer"])
-            mcfg = dict(init_payload["model_config"])
-            cfg["model"] = mcfg
+            parent_tokenizer = CharacterTokenizer.from_dict(init_payload["tokenizer"])
+            tokenizer = parent_tokenizer
+            if allow_upgrade:
+                old_mcfg = dict(init_payload["model_config"])
+                mcfg = dict(mcfg)
+                mcfg["base_enc_layers"] = int(old_mcfg.get("enc_layers", mcfg.get("enc_layers", 6)))
+                if mcfg.get("use_conformer_conv", False) and not old_mcfg.get("use_conformer_conv", False):
+                    mcfg["conformer_zero_init"] = True
+                mcfg.setdefault("init_gate_bias", -4.0)
+                cfg["model"] = mcfg
+                if bool(dcfg.get("ensure_target_acronyms", False)):
+                    tokenizer, added_toks = tokenizer.with_extra_target_tokens(
+                        list("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+                    )
+                    if ctx.is_main and added_toks:
+                        print(f"Expanded target vocabulary with {len(added_toks)} Latin acronym tokens.", flush=True)
+            else:
+                mcfg = dict(init_payload["model_config"])
+                cfg["model"] = mcfg
         else:
+            extra_tgt = (
+                list("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+                if bool(dcfg.get("ensure_target_acronyms", False))
+                else ()
+            )
             if dcfg.get("tokenizer", "char") == "bpe":
                 tokenizer = SubwordBPETokenizer.fit_bpe(
                     [r["source"] for r in train_rows],
@@ -860,21 +994,85 @@ def run_experiment(
                     (r["target"] for r in train_rows),
                     min_freq=int(dcfg.get("min_char_freq", 2)),
                     lowercase_source=bool(dcfg.get("lowercase_source", False)),
+                    ensure_target_tokens=extra_tgt,
                 )
 
         if ctx.is_main:
             tokenizer.save(out / "tokenizer.json")
 
-        if ctx.is_main:
-            atomic_write_json(saved_spec, {"mode": mode, "config": cfg})
         # 4. Build model + optional data-driven training augmenter
         model = build_model(mcfg, tokenizer).to(ctx.device)
-        if hasattr(model, "emissions") and resume_state is None and init_payload is None:
+        if hasattr(model, "emissions") and resume_state is None and (init_payload is None or allow_upgrade):
             model.load_emission_prior(StatisticalPhoneticModel.load(Path(data_dir) / "phonetic_stats.json"), tokenizer)
+        new_param_names: Optional[set[str]] = None
         if resume_state is not None:
             model.load_state_dict(resume_state["model_state_dict"])
-        elif init_payload is not None:
-            model.load_state_dict(init_payload["model_state_dict"])
+            if saved_spec.is_file():
+                spec_payload = json.loads(saved_spec.read_text(encoding="utf-8"))
+                saved_new = spec_payload.get("new_param_names")
+                if saved_new:
+                    new_param_names = set(saved_new)
+            if new_param_names is None and resume_state.get("stage") == "stage1":
+                opt_sd = resume_state.get("optimizer_state_dict") or {}
+                pgs = opt_sd.get("param_groups") or []
+                if len(pgs) == 2:
+                    st = opt_sd.get("state") or {}
+                    s0 = [tuple(st[i]["exp_avg"].shape) if i in st and "exp_avg" in st[i] else None for i in pgs[0]["params"]]
+                    s1 = [tuple(st[i]["exp_avg"].shape) if i in st and "exp_avg" in st[i] else None for i in pgs[1]["params"]]
+                    named = list(model.named_parameters())
+                    if len(named) == len(s0) + len(s1):
+                        memo: Dict[Tuple[int, int], bool] = {}
+                        choice: Dict[Tuple[int, int], int] = {}
+
+                        def _match(i0: int, i1: int) -> bool:
+                            k = (i0, i1)
+                            if k in memo:
+                                return memo[k]
+                            idx = i0 + i1
+                            if idx == len(named):
+                                return i0 == len(s0) and i1 == len(s1)
+                            shp = tuple(named[idx][1].shape)
+                            if i0 < len(s0) and (s0[i0] is None or s0[i0] == shp) and _match(i0 + 1, i1):
+                                memo[k] = True
+                                choice[k] = 0
+                                return True
+                            if i1 < len(s1) and (s1[i1] is None or s1[i1] == shp) and _match(i0, i1 + 1):
+                                memo[k] = True
+                                choice[k] = 1
+                                return True
+                            memo[k] = False
+                            return False
+
+                        if _match(0, 0):
+                            new_param_names = set()
+                            i0 = i1 = 0
+                            while i0 + i1 < len(named):
+                                if choice[(i0, i1)] == 0:
+                                    i0 += 1
+                                else:
+                                    new_param_names.add(named[i0 + i1][0])
+                                    i1 += 1
+        elif init_from_checkpoint is not None:
+            if allow_upgrade and parent_tokenizer is not None:
+                stats_ws = load_warmstart_weights(model, init_payload["model_state_dict"], parent_tokenizer, tokenizer)
+                parent_sd = init_payload["model_state_dict"]
+                new_param_names = {
+                    n for n, p in model.named_parameters()
+                    if n not in parent_sd or parent_sd[n].shape != p.shape
+                }
+                if ctx.is_main:
+                    print(
+                        f"[upgrade] Warm-started {mcfg['arch']} (enc={mcfg.get('enc_layers')}, "
+                        f"conformer={mcfg.get('use_conformer_conv', False)}, phonetic={mcfg.get('use_phonetic_features', False)}, "
+                        f"word_pool={mcfg.get('use_word_pooling', False)}) | copied {stats_ws['copied_tensors']}/{stats_ws['total_tensors']} tensors "
+                        f"| differential LR new_params={len(new_param_names)}",
+                        flush=True,
+                    )
+            else:
+                model.load_state_dict(init_payload["model_state_dict"])
+
+        if ctx.is_main and (resume_state is None or new_param_names):
+            atomic_write_json(saved_spec, {"mode": mode, "config": cfg, "new_param_names": sorted(new_param_names or ())})
 
         param_counts = count_parameters(model)
         if ctx.is_main:
@@ -983,6 +1181,7 @@ def run_experiment(
                 best_val_cer=best_val_cer,
                 final_eval_reserve_sec=final_eval_reserve_sec,
                 planned_stage2_epochs=gold_ft_epochs,
+                new_param_names=new_param_names,
             )
 
         # 6. Optional Stage 2: High-Quality Gold-Tier Fine-Tuning
@@ -999,6 +1198,9 @@ def run_experiment(
                 data_dir, variant="gold", max_rows=gold_max_rows, seed=seed, use_confidence_weights=False
             )
             gold_ls = tcfg.get("gold_finetune_label_smoothing")
+            gold_rdrop = tcfg.get("gold_finetune_rdrop_alpha")
+            gold_focal = tcfg.get("gold_finetune_focal_gamma")
+            gold_ss = tcfg.get("gold_finetune_scheduled_sampling_prob")
             if ctx.is_main:
                 print(f"=== Stage 2 Gold Fine-Tuning ({len(gold_rows):,} Gold rows, {gold_ft_epochs} epochs) ===", flush=True)
             best_val_cer, _ = _run_training_stage(
@@ -1024,6 +1226,9 @@ def run_experiment(
                 history=history,
                 best_val_cer=best_val_cer,
                 label_smoothing_override=float(gold_ls) if gold_ls is not None else None,
+                rdrop_alpha_override=float(gold_rdrop) if gold_rdrop is not None else None,
+                focal_gamma_override=float(gold_focal) if gold_focal is not None else None,
+                scheduled_sampling_override=float(gold_ss) if gold_ss is not None else None,
                 final_eval_reserve_sec=final_eval_reserve_sec,
                 first_epoch_scale=min(1.0, len(gold_rows) / max(len(train_rows), 1)),
             )
@@ -1051,6 +1256,8 @@ def run_experiment(
                 swa_soups.append(paths)
                 if len(paths) >= 4:
                     swa_soups.append(paths[:3])
+                if len(paths) >= 5:
+                    swa_soups.append(paths[:5])
         n_soups = int(_broadcast_object(len(swa_soups), ctx))
         swa_tmp_path = out / ".swa_candidate.pt"
         for soup_idx in range(n_soups):
@@ -1111,41 +1318,42 @@ def run_experiment(
             if _broadcast_object(used_swa, ctx) and not ctx.is_main:
                 best_model, _, _ = load_portable_model(best_path, ctx.device)
 
-        # Validation-only decoding optimization (greedy vs beam vs phonetic reranking) across all GPUs
+        # Validation-only decoding optimization (greedy vs beam vs MBR vs phonetic reranking) across all GPUs
         decoding_trials: List[Dict[str, Any]] = []
         final_beam = int(tcfg.get("final_beam_size", 4))
         best_dec: Dict[str, Any] = {
             "beam_size": final_beam,
             "length_penalty": float(tcfg.get("length_penalty", 0.6)),
             "phonetic_rerank_weight": float(tcfg.get("phonetic_rerank_weight", 0.0)),
+            "mbr_tau": float(tcfg.get("mbr_tau", 0.0)),
         }
         if bool(tcfg.get("tune_decoding_on_val", False)):
             if final_beam <= 3:
                 candidates = [
-                    {"beam_size": 1, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0},
-                    {"beam_size": 2, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0},
-                    {"beam_size": 3, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0},
-                    {"beam_size": 3, "length_penalty": 0.8, "phonetic_rerank_weight": 0.0},
-                    {"beam_size": 3, "length_penalty": 0.6, "phonetic_rerank_weight": 0.10},
-                    {"beam_size": 3, "length_penalty": 0.6, "phonetic_rerank_weight": 0.20},
+                    {"beam_size": 1, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0, "mbr_tau": 0.0},
+                    {"beam_size": 2, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0, "mbr_tau": 0.0},
+                    {"beam_size": 3, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0, "mbr_tau": 0.0},
+                    {"beam_size": 3, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0, "mbr_tau": 1.0},
+                    {"beam_size": 3, "length_penalty": 0.8, "phonetic_rerank_weight": 0.0, "mbr_tau": 0.0},
+                    {"beam_size": 3, "length_penalty": 0.6, "phonetic_rerank_weight": 0.10, "mbr_tau": 0.0},
+                    {"beam_size": 3, "length_penalty": 0.6, "phonetic_rerank_weight": 0.20, "mbr_tau": 0.0},
                 ]
             else:
                 candidates = [
-                    {"beam_size": 1, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0},
-                    {"beam_size": 3, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0},
-                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0},
-                    {"beam_size": 5, "length_penalty": 0.8, "phonetic_rerank_weight": 0.0},
-                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.10},
-                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.20},
-                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.35},
+                    {"beam_size": 1, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0, "mbr_tau": 0.0},
+                    {"beam_size": 3, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0, "mbr_tau": 0.0},
+                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0, "mbr_tau": 0.0},
+                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0, "mbr_tau": 1.0},
+                    {"beam_size": 5, "length_penalty": 0.8, "phonetic_rerank_weight": 0.0, "mbr_tau": 0.0},
+                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.10, "mbr_tau": 0.0},
+                    {"beam_size": 5, "length_penalty": 0.6, "phonetic_rerank_weight": 0.20, "mbr_tau": 0.0},
                 ]
         else:
-            # Compare greedy vs configured final_beam_size on validation
-            candidates = [{"beam_size": 1, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0}]
+            candidates = [{"beam_size": 1, "length_penalty": 0.6, "phonetic_rerank_weight": 0.0, "mbr_tau": 0.0}]
             if best_dec["beam_size"] > 1:
                 candidates.append(best_dec)
         if tcfg.get("compare_ctc_decoding", False) and getattr(best_model, "ctc_head", None) is not None:
-            candidates.append({"strategy": "ctc_greedy", "beam_size": 1, "length_penalty": 0.0, "phonetic_rerank_weight": 0.0})
+            candidates.append({"strategy": "ctc_greedy", "beam_size": 1, "length_penalty": 0.0, "phonetic_rerank_weight": 0.0, "mbr_tau": 0.0})
 
         best_dec_cer = float("inf")
         val_metrics: Optional[Dict[str, Any]] = None
@@ -1164,6 +1372,7 @@ def run_experiment(
                 length_penalty=cand["length_penalty"],
                 phonetic_rerank_weight=cand["phonetic_rerank_weight"],
                 phonetic_model=stat_phon_model,
+                mbr_tau=float(cand.get("mbr_tau", 0.0)),
                 with_edit_rates=False,
             )
             if ctx.is_main and m_c is not None:
@@ -1203,7 +1412,7 @@ def run_experiment(
                     )
                     best_dec = {
                         k: fallback[k]
-                        for k in ("strategy", "beam_size", "length_penalty", "phonetic_rerank_weight")
+                        for k in ("strategy", "beam_size", "length_penalty", "phonetic_rerank_weight", "mbr_tau")
                         if k in fallback
                     }
 
@@ -1240,6 +1449,7 @@ def run_experiment(
                 length_penalty=best_dec["length_penalty"],
                 phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
                 phonetic_model=stat_phon_model,
+                mbr_tau=float(best_dec.get("mbr_tau", 0.0)),
                 with_edit_rates=False,
             )
             if ctx.is_main and val_metrics is not None:
@@ -1268,6 +1478,7 @@ def run_experiment(
                 strategy=best_dec.get("strategy", "autoregressive"),
                 phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
                 phonetic_model=stat_phon_model,
+                mbr_tau=float(best_dec.get("mbr_tau", 0.0)),
                 with_edit_rates=True,
             )
 
@@ -1294,13 +1505,13 @@ def run_experiment(
             best_model, tok_loaded, probe_panel, ctx.device, batch_size=16,
             beam_size=best_dec["beam_size"], length_penalty=best_dec["length_penalty"],
             strategy=best_dec.get("strategy", "autoregressive"), phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
-            phonetic_model=stat_phon_model,
+            phonetic_model=stat_phon_model, mbr_tau=float(best_dec.get("mbr_tau", 0.0)),
         )
         en_probe_metrics, en_probe_recs, _ = _evaluate_model_on_panel(
             best_model, tok_loaded, en_probe_panel, ctx.device, batch_size=16,
             beam_size=best_dec["beam_size"], length_penalty=best_dec["length_penalty"],
             strategy=best_dec.get("strategy", "autoregressive"), phonetic_rerank_weight=best_dec["phonetic_rerank_weight"],
-            phonetic_model=stat_phon_model,
+            phonetic_model=stat_phon_model, mbr_tau=float(best_dec.get("mbr_tau", 0.0)),
         )
 
         if test_records is not None:
