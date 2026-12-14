@@ -25,6 +25,7 @@ def main() -> None:
     parser.add_argument("--beam", type=int, default=None, help="Beam size (defaults to checkpoint's tuned beam_size)")
     parser.add_argument("--length-penalty", type=float, default=None, help="Length penalty alpha")
     parser.add_argument("--phonetic-rerank", type=float, default=None, help="Phonetic consistency rerank weight")
+    parser.add_argument("--mbr-tau", type=float, default=None, help="Minimum Bayes Risk inverse temperature")
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--strategy", choices=("autoregressive", "ctc_greedy"))
     parser.add_argument("--cpu", action="store_true")
@@ -37,6 +38,7 @@ def main() -> None:
     if args.split == "test" and not verified["split_manifest"].get("test_has_labels"):
         raise ValueError("Hidden test has no references. Use predict.py to create a submission.")
     models = []
+    tokenizers = []
     tokenizer = None
     first_payload = None
     for mp in args.models:
@@ -47,15 +49,18 @@ def main() -> None:
             tokenizer = tok
             first_payload = payload
         else:
-            if tok.to_dict() != tokenizer.to_dict():
-                raise ValueError(f"Ensemble checkpoint {mp} has an incompatible tokenizer!")
+            if tok.src_tokens != tokenizer.src_tokens:
+                raise ValueError(f"Ensemble checkpoint {mp} has an incompatible source tokenizer!")
         models.append(m)
+        tokenizers.append(tok)
 
     assert tokenizer is not None and first_payload is not None
+    primary_tok = max(tokenizers, key=lambda t: t.tgt_vocab_size)
     dec_cfg = first_payload.get("decoding_config", {})
     beam = args.beam if args.beam is not None else int(dec_cfg.get("beam_size", 4))
     lp = args.length_penalty if args.length_penalty is not None else float(dec_cfg.get("length_penalty", 0.6))
     pr = args.phonetic_rerank if args.phonetic_rerank is not None else float(dec_cfg.get("phonetic_rerank_weight", 0.0))
+    mbr_tau = args.mbr_tau if args.mbr_tau is not None else float(dec_cfg.get("mbr_tau", 0.0))
 
     phon_model = None
     if first_payload.get("phonetic_stats"):
@@ -66,9 +71,11 @@ def main() -> None:
     panel = load_eval_panel(data_dir, split=args.split)
     t0 = time.monotonic()
     preds = translate_documents(
-        models, tokenizer, [r["Franco"] for r in panel], device,
+        models, primary_tok, [r["Franco"] for r in panel], device,
+        tokenizers=tokenizers,
         strategy=args.strategy or dec_cfg.get("strategy", "autoregressive"), batch_size=args.batch_size, beam_size=beam, length_penalty=lp,
-        phonetic_rerank_weight=pr, phonetic_model=phon_model,
+        phonetic_rerank_weight=pr, phonetic_model=phon_model, mbr_tau=mbr_tau,
+        use_amp=(device.type == "cuda"),
     )
     elapsed = time.monotonic() - t0
     records = [

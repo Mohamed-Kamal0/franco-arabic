@@ -14,8 +14,14 @@ import torch.nn.functional as F
 from torch.nn.utils.rnn import pad_sequence
 
 from ..data.normalization import basic_unicode_clean, split_sentences
+from ..data.phonetic import fast_edit_distance
 from ..data.statistical_phonetics import StatisticalPhoneticModel
 from ..data.tokenizer import BOS_ID, CharacterTokenizer, EOS_ID, PAD_ID, UNK_ID
+
+try:
+    from rapidfuzz.distance.Levenshtein import distance as _edit_distance
+except ImportError:  # pragma: no cover
+    _edit_distance = fast_edit_distance
 
 _DEFAULT_PHONETIC_SCORER = StatisticalPhoneticModel()
 
@@ -43,6 +49,55 @@ def _phonetic_consistency_score(
     return float(scorer.score_candidate(source, candidate)["combined"])
 
 
+def _select_nbest_output(
+    src_text: str,
+    cands: List[str],
+    norm_scores: List[float],
+    *,
+    phonetic_rerank_weight: float = 0.0,
+    phonetic_model: Optional[StatisticalPhoneticModel] = None,
+    mbr_tau: float = 0.0,
+) -> str:
+    """Select best hypothesis using optional phonetic consistency reranking and/or Minimum Bayes Risk (MBR)."""
+    if len(cands) == 1 or (phonetic_rerank_weight <= 0.0 and mbr_tau <= 0.0):
+        return cands[0]
+    top_lp = max(norm_scores)
+    combined_scores = []
+    for cand, lp in zip(cands, norm_scores):
+        sc = lp - top_lp
+        if phonetic_rerank_weight > 0.0:
+            sc += phonetic_rerank_weight * _phonetic_consistency_score(
+                src_text, cand, phonetic_model=phonetic_model
+            )
+        combined_scores.append(sc)
+    if mbr_tau <= 0.0:
+        best_idx = max(range(len(cands)), key=lambda i: combined_scores[i])
+        return cands[best_idx]
+
+    uniq_probs: Dict[str, float] = {}
+    scaled = [s * float(mbr_tau) for s in combined_scores]
+    m_max = max(scaled)
+    exps = [math.exp(max(-40.0, s - m_max)) for s in scaled]
+    z = max(sum(exps), 1e-12)
+    for cand, e in zip(cands, exps):
+        uniq_probs[cand] = uniq_probs.get(cand, 0.0) + (e / z)
+    uniq_cands = list(uniq_probs.keys())
+    if len(uniq_cands) == 1:
+        return uniq_cands[0]
+    probs = [uniq_probs[c] for c in uniq_cands]
+    best_cand = uniq_cands[0]
+    best_risk = float("inf")
+    for i, ci in enumerate(uniq_cands):
+        risk = 0.0
+        for j, cj in enumerate(uniq_cands):
+            if i != j:
+                risk += probs[j] * float(_edit_distance(ci, cj))
+        if risk < best_risk - 1e-9:
+            best_risk = risk
+            best_cand = ci
+    return best_cand
+
+
 def _close_repeating_beams(log_probs: torch.Tensor, seq: torch.Tensor, finished: torch.Tensor) -> torch.Tensor:
     tail = seq[..., -8:]
     repeated = (tail == seq[..., -16:-8]).all(-1) & (tail == seq[..., -24:-16]).all(-1) & ~finished
@@ -65,10 +120,11 @@ def beam_decode_batch(
     repetition_guard: bool = True,
     phonetic_rerank_weight: float = 0.0,
     phonetic_model: Optional[StatisticalPhoneticModel] = None,
+    mbr_tau: float = 0.0,
     use_amp: bool = False,
     amp_dtype: torch.dtype = torch.float16,
 ) -> List[str]:
-    """Batched KV-cached greedy / beam decoding with optional N-best phonetic reranking."""
+    """Batched KV-cached greedy / beam decoding with optional N-best phonetic reranking / MBR."""
     if not strings:
         return []
     model.eval()
@@ -169,30 +225,35 @@ def beam_decode_batch(
         if ((step & 7) == 7 or step == max_steps - 1) and finished.all():
             break
 
-    # Decode top-1 or rerank top-K N-best hypotheses using phonetic consistency
+    # Decode top-1 or rerank / MBR over top-K N-best hypotheses
     final_norm = scores / ((5.0 + lengths.clamp_min(1.0)) / 6.0).pow(length_penalty)
     outputs: List[str] = []
     ys_list = ys.tolist()
     norm_list = final_norm.tolist()
     for bi in range(batch):
-        if k == 1 or phonetic_rerank_weight <= 0.0:
+        if k == 1 or (phonetic_rerank_weight <= 0.0 and mbr_tau <= 0.0):
             outputs.append(tokenizer.decode_target(ys_list[bi][0][1:]))
         else:
-            best_text = ""
-            best_combined = float("-inf")
-            src_s = strings[bi]
-            # Normalize neural log-probs across candidates to [0, 1] scale relative to top beam
-            top_lp = max(norm_list[bi])
-            for ki in range(k):
-                cand_txt = tokenizer.decode_target(ys_list[bi][ki][1:])
-                rel_neural = norm_list[bi][ki] - top_lp  # <= 0
-                phon_s = _phonetic_consistency_score(src_s, cand_txt, phonetic_model=phonetic_model)
-                combined = rel_neural + phonetic_rerank_weight * phon_s
-                if combined > best_combined:
-                    best_combined = combined
-                    best_text = cand_txt
-            outputs.append(best_text)
+            cands = [tokenizer.decode_target(ys_list[bi][ki][1:]) for ki in range(k)]
+            outputs.append(
+                _select_nbest_output(
+                    strings[bi],
+                    cands,
+                    norm_list[bi],
+                    phonetic_rerank_weight=phonetic_rerank_weight,
+                    phonetic_model=phonetic_model,
+                    mbr_tau=mbr_tau,
+                )
+            )
     return outputs
+
+
+def _build_vocab_remap(src_tok: CharacterTokenizer, dst_tok: CharacterTokenizer, device: torch.device) -> Optional[torch.Tensor]:
+    """Return index mapping dst_id -> src_id (-1 if missing) when ensemble members have extended target vocabs."""
+    if src_tok.tgt_tokens == dst_tok.tgt_tokens:
+        return None
+    mapping = [src_tok.tgt_to_id.get(t, -1) for t in dst_tok.tgt_tokens]
+    return torch.tensor(mapping, dtype=torch.long, device=device)
 
 
 @torch.inference_mode()
@@ -202,6 +263,7 @@ def ensemble_beam_decode_batch(
     strings: Sequence[str],
     device: torch.device,
     *,
+    tokenizers: Optional[Sequence[CharacterTokenizer]] = None,
     weights: Optional[Sequence[float]] = None,
     beam_size: int = 4,
     length_penalty: float = 0.6,
@@ -210,18 +272,21 @@ def ensemble_beam_decode_batch(
     repetition_guard: bool = True,
     phonetic_rerank_weight: float = 0.0,
     phonetic_model: Optional[StatisticalPhoneticModel] = None,
+    mbr_tau: float = 0.0,
     use_amp: bool = False,
     amp_dtype: torch.dtype = torch.float16,
 ) -> List[str]:
-    """Step-level log-probability ensemble decoding across multiple models sharing the same tokenizer."""
+    """Step-level log-probability ensemble decoding across multiple models (supports extended target vocabs)."""
     if len(models) == 1:
+        tok0 = tokenizers[0] if tokenizers else tokenizer
         return beam_decode_batch(
-            models[0], tokenizer, strings, device,
+            models[0], tok0, strings, device,
             beam_size=beam_size, length_penalty=length_penalty,
             max_len_ratio=max_len_ratio, max_len_abs=max_len_abs,
             repetition_guard=repetition_guard,
             phonetic_rerank_weight=phonetic_rerank_weight,
             phonetic_model=phonetic_model,
+            mbr_tau=mbr_tau,
             use_amp=use_amp, amp_dtype=amp_dtype,
         )
     if not strings:
@@ -232,20 +297,35 @@ def ensemble_beam_decode_batch(
     total_w = sum(m_weights)
     m_weights = [w / total_w for w in m_weights]
 
+    tok_list = list(tokenizers) if tokenizers is not None else [tokenizer] * len(models)
+    primary_tok = max(tok_list, key=lambda t: t.tgt_vocab_size)
+    remaps = [_build_vocab_remap(t, primary_tok, device) for t in tok_list]
+
     for m in models:
         m.eval()
-    src_ids, src_bnds, src_grps = _prepare_src_tensors(tokenizer, strings, device)
+    src_ids, src_bnds, src_grps = _prepare_src_tensors(primary_tok, strings, device)
     batch = src_ids.size(0)
-    k = max(1, min(int(beam_size), tokenizer.tgt_vocab_size - 4))
+    k = max(1, min(int(beam_size), primary_tok.tgt_vocab_size - 4))
 
     states = []
     src_pad_mask = None
     amp_enabled = bool(use_amp and device.type == "cuda")
     with torch.amp.autocast(device.type, enabled=amp_enabled, dtype=amp_dtype):
-        for m in models:
-            mem, mask = m.encode(src_ids, src_bnds, src_grps)
+        for m, m_tok in zip(models, tok_list):
+            if m_tok.src_tokens == primary_tok.src_tokens:
+                m_src_ids, m_src_bnds, m_src_grps = src_ids, src_bnds, src_grps
+            else:
+                m_src_ids, m_src_bnds, m_src_grps = _prepare_src_tensors(m_tok, strings, device)
+            mem, mask = m.encode(m_src_ids, m_src_bnds, m_src_grps)
             src_pad_mask = mask
-            states.append(m.init_decoder_state(mem.repeat_interleave(k, 0), mask.repeat_interleave(k, 0)))
+            mem_k = mem.repeat_interleave(k, 0)
+            mask_k = mask.repeat_interleave(k, 0)
+            src_lens_tmp = (~mask).sum(dim=1)
+            est_steps = int((src_lens_tmp.float() * max_len_ratio + 16.0).long().clamp(min=8, max=max_len_abs).max().item())
+            try:
+                states.append(m.init_decoder_state(mem_k, mask_k, max_steps=est_steps + 2))
+            except TypeError:
+                states.append(m.init_decoder_state(mem_k, mask_k))
 
     assert src_pad_mask is not None
     src_lens = (~src_pad_mask).sum(dim=1)
@@ -257,19 +337,31 @@ def ensemble_beam_decode_batch(
     scores[:, 0] = 0.0
     lengths = torch.zeros((batch, k), dtype=torch.float32, device=device)
     finished = torch.zeros((batch, k), dtype=torch.bool, device=device)
-    vocab_size = tokenizer.tgt_vocab_size
+    vocab_size = primary_tok.tgt_vocab_size
 
     for step in range(max_steps):
         prev_tok = ys[:, :, -1].reshape(batch * k)
         ens_log_probs = None
         new_states = []
         with torch.amp.autocast(device.type, enabled=amp_enabled, dtype=amp_dtype):
-            for m, st, mw in zip(models, states, m_weights):
-                logits, nst = m.decode_step(prev_tok, step, st)
+            for m, st, mw, remap in zip(models, states, m_weights, remaps):
+                if remap is not None:
+                    m_raw = remap[prev_tok]
+                    m_prev = torch.where(m_raw.lt(0), UNK_ID, m_raw)
+                else:
+                    m_prev = prev_tok
+                logits, nst = m.decode_step(m_prev, step, st)
                 new_states.append(nst)
                 logits = logits.float()
                 logits[:, [PAD_ID, BOS_ID, UNK_ID]] = float("-inf")
-                lp = F.log_softmax(logits, dim=-1) * mw
+                lp = F.log_softmax(logits, dim=-1)
+                if remap is not None:
+                    aligned = torch.full((lp.size(0), vocab_size), -14.0, dtype=lp.dtype, device=lp.device)
+                    valid_cols = remap.ge(0)
+                    aligned[:, valid_cols] = lp[:, remap[valid_cols]]
+                    aligned[:, [PAD_ID, BOS_ID, UNK_ID]] = float("-inf")
+                    lp = aligned
+                lp = lp * mw
                 ens_log_probs = lp if ens_log_probs is None else (ens_log_probs + lp)
         states = new_states
         assert ens_log_probs is not None
@@ -308,23 +400,24 @@ def ensemble_beam_decode_batch(
     ys_list = ys.tolist()
     norm_list = final_norm.tolist()
     for bi in range(batch):
-        if k == 1 or phonetic_rerank_weight <= 0.0:
-            outputs.append(tokenizer.decode_target(ys_list[bi][0][1:]))
+        if k == 1 or (phonetic_rerank_weight <= 0.0 and mbr_tau <= 0.0):
+            outputs.append(primary_tok.decode_target(ys_list[bi][0][1:]))
         else:
-            best_text, best_score = "", float("-inf")
-            top_lp = max(norm_list[bi])
-            for ki in range(k):
-                cand = tokenizer.decode_target(ys_list[bi][ki][1:])
-                sc = (norm_list[bi][ki] - top_lp) + phonetic_rerank_weight * _phonetic_consistency_score(
-                    strings[bi], cand, phonetic_model=phonetic_model
+            cands = [primary_tok.decode_target(ys_list[bi][ki][1:]) for ki in range(k)]
+            outputs.append(
+                _select_nbest_output(
+                    strings[bi],
+                    cands,
+                    norm_list[bi],
+                    phonetic_rerank_weight=phonetic_rerank_weight,
+                    phonetic_model=phonetic_model,
+                    mbr_tau=mbr_tau,
                 )
-                if sc > best_score:
-                    best_score, best_text = sc, cand
-            outputs.append(best_text)
+            )
     return outputs
 
 
-def chunk_document(text: str, max_chunk_chars: int = 240) -> List[Tuple[bool, str]]:
+def chunk_document(text: str, max_chunk_chars: int = 300) -> List[Tuple[bool, str]]:
     """Split arbitrary multiline documents into (needs_decode, segment) pieces preserving exact newlines."""
     pieces: List[Tuple[bool, str]] = []
     for part in re.split(r"(\r\n|\r|\n)", text or ""):
@@ -339,9 +432,20 @@ def chunk_document(text: str, max_chunk_chars: int = 240) -> List[Tuple[bool, st
         if len(cleaned) <= max_chunk_chars:
             pieces.append((True, cleaned))
             continue
-        # Split long paragraphs at sentence boundaries first, then word boundaries
         sents = split_sentences(cleaned)
-        for s_idx, sent in enumerate(sents):
+        packed: List[str] = []
+        buf = ""
+        for sent in sents:
+            if not buf:
+                buf = sent
+            elif len(buf) + 1 + len(sent) <= max_chunk_chars:
+                buf = buf + " " + sent
+            else:
+                packed.append(buf)
+                buf = sent
+        if buf:
+            packed.append(buf)
+        for s_idx, sent in enumerate(packed):
             if s_idx > 0:
                 pieces.append((False, " "))
             rem = sent
@@ -365,12 +469,15 @@ def translate_documents(
     sources: Sequence[str],
     device: torch.device,
     *,
+    tokenizers: Optional[Sequence[CharacterTokenizer]] = None,
+    weights: Optional[Sequence[float]] = None,
     batch_size: int = 32,
     beam_size: int = 1,
     length_penalty: float = 0.6,
     phonetic_rerank_weight: float = 0.0,
     phonetic_model: Optional[StatisticalPhoneticModel] = None,
-    max_chunk_chars: int = 240,
+    mbr_tau: float = 0.0,
+    max_chunk_chars: int = 300,
     strategy: str = "autoregressive",
     use_amp: bool = False,
     amp_dtype: torch.dtype = torch.float16,
@@ -408,17 +515,23 @@ def translate_documents(
                 return [tokenizer.decode_target(torch.unique_consecutive(row).tolist()) for row in path.cpu()]
             if len(model_list) == 1:
                 return beam_decode_batch(
-                    model_list[0], tokenizer, texts, device,
+                    model_list[0],
+                    tokenizers[0] if tokenizers else tokenizer,
+                    texts, device,
                     beam_size=beam_size, length_penalty=length_penalty,
                     phonetic_rerank_weight=phonetic_rerank_weight,
                     phonetic_model=phonetic_model,
+                    mbr_tau=mbr_tau,
                     use_amp=use_amp, amp_dtype=amp_dtype,
                 )
             return ensemble_beam_decode_batch(
                 model_list, tokenizer, texts, device,
+                tokenizers=tokenizers,
+                weights=weights,
                 beam_size=beam_size, length_penalty=length_penalty,
                 phonetic_rerank_weight=phonetic_rerank_weight,
                 phonetic_model=phonetic_model,
+                mbr_tau=mbr_tau,
                 use_amp=use_amp, amp_dtype=amp_dtype,
             )
         except torch.cuda.OutOfMemoryError:

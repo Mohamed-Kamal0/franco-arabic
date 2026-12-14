@@ -167,6 +167,7 @@ EN_RX = re.compile(rf"(?i)\b(?:{EN_EVIDENCE_WORDS})\b")
 FR_RX = re.compile(rf"(?i)(?:\b(?:{FR_EVIDENCE_WORDS})\b|\b(?:el|al|il)-[a-z0-9]|[a-z][2356789]|[2356789][a-z]|[23679]')")
 
 NONWORD_RX = re.compile(r"[\W_]+", re.UNICODE)
+TARGET_LATIN_TOKEN_RX = re.compile(r"[A-Za-z][A-Za-z0-9-]*")
 
 
 def basic_unicode_clean(text: str) -> str:
@@ -402,6 +403,7 @@ def structural_rejection_reason(
     source: str,
     target: str,
     max_len: int = 300,
+    max_target_latin_ratio: float = 0.0,
 ) -> Optional[str]:
     """Fast structural/script/numeric pre-filter returning rejection reason or None."""
     if not source or not target:
@@ -420,8 +422,14 @@ def structural_rejection_reason(
         return "academic_citation"
     if URL_RX.search(target) or EMAIL_RX.search(target) or HTML_TAG_RX.search(target):
         return "target_markup_or_url"
-    if not is_valid_target_script(target, max_latin_ratio=0.0):
+    if not is_valid_target_script(target, max_latin_ratio=max_target_latin_ratio):
         return "invalid_target_script"
+    if max_target_latin_ratio > 0.0:
+        tgt_latin = TARGET_LATIN_TOKEN_RX.findall(target)
+        if tgt_latin:
+            src_low = source.casefold()
+            if any(tok.casefold() not in src_low for tok in tgt_latin):
+                return "unmatched_target_latin"
     if not numbers_match(source, target):
         return "numeric_mismatch"
     if not length_ratio_ok(source, target):

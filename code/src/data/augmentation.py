@@ -31,6 +31,8 @@ SAFE_PHONETIC_SUBS: List[Tuple[str, str, float]] = [
     ("aa", "a", 0.30),
     ("ay", "ai", 0.25),
     ("ey", "ei", 0.25),
+    ("ph", "f", 0.25),
+    ("qu", "k", 0.20),
 ]
 
 
@@ -117,7 +119,7 @@ class FrancoAugmenter:
                 continue
             target, prob = max(targets.items(), key=lambda item: item[1])
             skeleton = re.sub("[aeiou]", "", word)
-            if prob >= 0.97 and len(skeleton) >= 2:
+            if prob >= 0.92 and len(skeleton) >= 2:
                 groups[target, skeleton].append(word)
         variants = {}
         for group in groups.values():
@@ -171,8 +173,9 @@ class FrancoAugmenter:
             else:
                 out = CLITIC_SPACE_JITTER_RX.sub(r"\1-\2", out, count=1)
 
-        # Realistic casing jitter (lowercase vs original vs sentence-case)
+        # Realistic casing jitter (lowercase vs original vs sentence-case), preserving uppercase acronyms
         if rng.random() < self.case_jitter_prob:
+            acronyms = {m.group(0) for m in re.finditer(r"\b[A-Z]{2,8}\b", out)}
             r = rng.random()
             if r < 0.65:
                 out = out.lower()
@@ -180,5 +183,7 @@ class FrancoAugmenter:
                 out = out[0].upper() + out[1:].lower()
             else:
                 out = out.upper() if len(out) <= 24 else out.lower()
+            for acr in acronyms:
+                out = re.sub(rf"\b{re.escape(acr.lower())}\b", acr, out)
 
         return out if len(out) <= self.max_len else source

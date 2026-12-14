@@ -1,0 +1,72 @@
+{
+  "clean_64": {
+    "05_baseline": {
+      "rows": 64,
+      "char_edits": 2226,
+      "ref_chars": 81751,
+      "word_edits": 1113,
+      "ref_words": 14200,
+      "exact_matches": 1,
+      "CER": 0.027229024721410134,
+      "WER": 0.07838028169014084,
+      "exact_match": 0.015625
+    },
+    "09_breakthrough": {
+      "rows": 64,
+      "char_edits": 2196,
+      "ref_chars": 81751,
+      "word_edits": 1094,
+      "ref_words": 14200,
+      "exact_matches": 1,
+      "CER": 0.02686205673325097,
+      "WER": 0.07704225352112676,
+      "exact_match": 0.015625
+    },
+    "ensemble_05_09": {
+      "rows": 64,
+      "char_edits": 2223,
+      "ref_chars": 81751,
+      "word_edits": 1108,
+      "ref_words": 14200,
+      "exact_matches": 1,
+      "CER": 0.02719232792259422,
+      "WER": 0.0780281690140845,
+      "exact_match": 0.015625
+    }
+  },
+  "original_64": {
+    "05_baseline": {
+      "rows": 64,
+      "char_edits": 10610,
+      "ref_chars": 120677,
+      "word_edits": 3299,
+      "ref_words": 20556,
+      "exact_matches": 0,
+      "CER": 0.08792064767934238,
+      "WER": 0.16048842187195952,
+      "exact_match": 0.0
+    },
+    "09_breakthrough": {
+      "rows": 64,
+      "char_edits": 10549,
+      "ref_chars": 120677,
+      "word_edits": 3263,
+      "ref_words": 20556,
+      "exact_matches": 0,
+      "CER": 0.08741516610456011,
+      "WER": 0.15873710838684568,
+      "exact_match": 0.0
+    },
+    "ensemble_05_09": {
+      "rows": 64,
+      "char_edits": 10569,
+      "ref_chars": 120677,
+      "word_edits": 3270,
+      "ref_words": 20556,
+      "exact_matches": 0,
+      "CER": 0.08758089776842315,
+      "WER": 0.1590776415645067,
+      "exact_match": 0.0
+    }
+  }
+}

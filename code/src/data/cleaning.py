@@ -13,6 +13,7 @@ import json
 import math
 import os
 import pickle
+import re
 import sqlite3
 import tempfile
 import time
@@ -39,6 +40,7 @@ from .normalization import (
     AR_LETTER_RX,
     AR_TO_ASCII_DIGITS,
     NONWORD_RX,
+    TARGET_LATIN_TOKEN_RX,
     basic_unicode_clean,
     consonant_family,
     leakage_signatures,
@@ -451,6 +453,20 @@ def _init_audit_worker(state_path: str) -> None:
         _WORKER_STATE = pickle.load(f)
 
 
+def _strip_shared_target_acronyms(source: str, target: str) -> Tuple[str, str]:
+    """Strip exact Latin tokens present in both source and target before Arabic phonetic alignment."""
+    tgt_tokens = TARGET_LATIN_TOKEN_RX.findall(target)
+    if not tgt_tokens:
+        return source, target
+    al_s, al_t = source, target
+    for tok in tgt_tokens:
+        pat = re.compile(rf"(?i)(?<![A-Za-z0-9]){re.escape(tok)}(?![A-Za-z0-9])")
+        if pat.search(al_s):
+            al_s = " ".join(pat.sub(" ", al_s).split())
+            al_t = " ".join(pat.sub(" ", al_t).split())
+    return (al_s, al_t) if (al_s and al_t) else (source, target)
+
+
 def _score_stage_shard(task: Tuple[str, str]) -> Dict[str, Any]:
     shard_path_str, out_shard_str = task
     assert _WORKER_STATE is not None
@@ -462,6 +478,7 @@ def _score_stage_shard(task: Tuple[str, str]) -> Dict[str, Any]:
     strip_all_diac = bool(cfg.get("strip_all_diacritics", False))
     strip_sporadic = bool(cfg.get("strip_sporadic_harakaat", True))
     lowercase_src = bool(cfg.get("lowercase_source", False))
+    max_tgt_latin_ratio = float(cfg.get("max_target_latin_ratio", 0.0))
 
     rows = pq.read_table(shard_path_str).to_pylist()
     audited: List[Dict[str, Any]] = []
@@ -480,7 +497,9 @@ def _score_stage_shard(task: Tuple[str, str]) -> Dict[str, Any]:
         mode = source_mode(norm_s)
         fold = int(row["doc_hash"], 16) % n_folds
 
-        struct_reason = structural_rejection_reason(norm_s, norm_t, max_len=max_len)
+        struct_reason = structural_rejection_reason(
+            norm_s, norm_t, max_len=max_len, max_target_latin_ratio=max_tgt_latin_ratio
+        )
         basic_valid = struct_reason is None
 
         if struct_reason is not None:
@@ -517,9 +536,12 @@ def _score_stage_shard(task: Tuple[str, str]) -> Dict[str, Any]:
             continue
 
         bronze_thr_cfg = float(cfg.get("bronze_threshold", 0.55))
+        align_s, align_t = (
+            _strip_shared_target_acronyms(norm_s, norm_t) if max_tgt_latin_ratio > 0.0 else (norm_s, norm_t)
+        )
         res = verifiers[fold].score_pair(
-            norm_s,
-            norm_t,
+            align_s,
+            align_t,
             allow_repair=allow_repair,
             min_repair_votes=int(cfg.get("min_repair_votes", 5)),
             min_repair_majority=float(cfg.get("min_repair_majority", 0.96)),

@@ -58,13 +58,22 @@ class CharacterTransformerSeq2Seq(nn.Module):
         self.pos_enc = SinusoidalPositionalEncoding(d, max_len=max_len)
         self.emb_drop = nn.Dropout(dropout)
 
+        use_conformer_conv = bool(config.get("use_conformer_conv", False))
+        conformer_kernel = int(config.get("conformer_kernel", 7))
+        conformer_zero_init = bool(config.get("conformer_zero_init", False))
+        base_enc_layers = int(config.get("base_enc_layers", enc_layers))
+
         self.encoder_layers = nn.ModuleList(
             [
                 PreNormEncoderLayer(
                     d, nhead, ffn_dim, dropout,
                     activation=activation, norm_type=norm_type, use_rope=use_rope, max_len=max_len,
+                    use_conformer_conv=use_conformer_conv,
+                    conformer_kernel=conformer_kernel,
+                    conformer_zero_init=conformer_zero_init or (layer_idx >= base_enc_layers),
+                    zero_init_residual=(layer_idx >= base_enc_layers),
                 )
-                for _ in range(enc_layers)
+                for layer_idx in range(enc_layers)
             ]
         )
         self.encoder_norm = make_norm(d, norm_type)
@@ -130,7 +139,7 @@ class CharacterTransformerSeq2Seq(nn.Module):
         x = self._embed_source(src_ids, src_pad_mask, src_boundaries, src_word_groups)
         src_bias = torch.zeros_like(src_pad_mask, dtype=x.dtype).masked_fill(src_pad_mask, float("-inf"))[:, None, None, :]
         for layer in self.encoder_layers:
-            x = layer(x, src_bias=src_bias)
+            x = layer(x, src_bias=src_bias, src_pad_mask=src_pad_mask)
         memory = self.encoder_norm(x)
         return memory, src_pad_mask
 
